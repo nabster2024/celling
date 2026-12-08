@@ -1,9 +1,83 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#244d8d"><link rel="manifest" href="manifest.json"><title>Потолок — смета монтажника</title><style>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#244d8d"><link rel="manifest" href="manifest.json"><title>Потолок — смета монтажника</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f2f4f8;color:#202b3b;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{background:#244d8d;color:white;padding:12px 14px;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.projectbar{display:flex;gap:6px;margin-left:auto;max-width:100%}.projectbar select{max-width:180px}.projectbar button{font-size:12px;padding:7px}h1{font-size:18px;margin:0}main{max-width:1000px;margin:auto;padding:10px;display:grid;grid-template-columns:1.15fr .85fr;gap:12px}.card{background:white;border:1px solid #e3e8ef;border-radius:14px;padding:14px;min-width:0}h2{font-size:16px;margin:0 0 4px}h3{font-size:14px;margin:13px 0 8px}.sub{font-size:12px;color:#778294}button,input{font:inherit;border:1px solid #d5dce7;border-radius:8px;padding:9px;background:white}button{cursor:pointer}button.primary{background:#244d8d;color:white;border-color:#244d8d}button:disabled{opacity:.4}.ceiling-setup{display:grid;grid-template-columns:1fr;gap:6px;padding:12px;margin:0 0 12px;background:#f4f7fc;border:1px solid #dfe7f3;border-radius:10px}.ceiling-setup label{font-size:12px;color:#59677c;margin-top:3px}.room{display:grid;grid-template-columns:1fr 90px;gap:7px;margin:10px 0}.room input:first-child{grid-column:1}.room select{grid-column:1/-1}.room button{font-size:12px;padding:7px}.room label{font-size:11px;color:#778294;align-self:center}canvas{width:100%;height:38vh;min-height:240px;display:block;border:1px solid #e1e6ee;border-radius:9px;touch-action:none}.actions{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.metrics{display:flex;gap:7px;margin-top:8px}.metrics div{background:#f3f5f8;padding:8px;border-radius:8px;flex:1;font-size:12px}.metrics small{display:block;color:#778294}.segments{margin-top:13px;border-top:1px solid #eee;padding-top:10px}.seg{display:grid;grid-template-columns:25px 1fr 92px;gap:6px;align-items:center;margin:5px 0;font-size:13px}.seg input{width:100%;text-align:right;padding:7px}.estimate{display:flex;flex-direction:column;gap:10px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}.fields input{width:100%}.fields .wide{grid-column:1/-1}.itemhead,.item{display:grid;grid-template-columns:minmax(90px,1fr) 52px 72px 72px 32px;gap:5px;align-items:center;font-size:11px}.itemhead{color:#778294;margin-bottom:4px}.item{padding:5px 0;border-bottom:1px solid #eef0f3}.item input{width:100%;padding:7px 5px;text-align:right;font-size:12px}.item .label{font-weight:500;font-size:12px}.item .remove{padding:5px 0;color:#a33;border-color:#ead6d6;font-size:15px;line-height:1}.additem{display:flex;gap:6px;margin:8px 0}.additem select{flex:1;min-width:0}.additem button{white-space:nowrap}.emptyitems{font-size:12px;color:#778294;padding:8px 0}.amount,.total,.profit{display:flex;justify-content:space-between;font-size:13px}.total{border-top:1px solid #ddd;padding-top:12px;font-weight:bold}.total b{font-size:21px;color:#244d8d}.profit{color:#267147;font-weight:600}.pdfbuttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pdfbuttons button{font-size:12px;padding:10px 6px}.note{font-size:11px;color:#778294;line-height:1.45;margin-top:auto}.status{color:#778294;font-size:12px}select{font:inherit;border:1px solid #d5dce7;border-radius:8px;padding:9px;background:#fff;width:100%}.fields select.wide{grid-column:1/-1}@media(max-width:720px){header{align-items:flex-start}.projectbar{margin-left:0;width:100%;overflow:auto}.projectbar select{min-width:120px}main{display:flex;flex-direction:column;padding:8px}.card{padding:11px}.estimate{order:2}.draw{order:1}.itemhead,.item{grid-template-columns:minmax(72px,1fr) 42px 57px 57px 28px;gap:3px}.item input{font-size:11px;padding:7px 3px}.item .label{font-size:11px}.pdfbuttons button{font-size:11px}}@media print{header,.actions,.room,.metrics,.segments,.estimate,.sub{display:none!important}main{display:block;padding:0}.card{border:0}.pdf{display:block}}
 
 .login-screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:#eef2f8}.login-screen[hidden]{display:none!important}.login-card{width:min(100%,380px);padding:24px;background:#fff;border:1px solid #dfe5ee;border-radius:16px;box-shadow:0 12px 40px #1c31501c}.login-card h1{margin:0 0 6px;font-size:21px}.login-card p{color:#69778b;font-size:13px;line-height:1.45}.login-card label{display:block;margin:12px 0 5px;font-size:13px}.login-card input{width:100%}.login-card button{width:100%;margin-top:16px}.login-error{min-height:18px;color:#b3261e;font-size:13px}.login-warning{margin-top:14px;padding:9px;background:#fff6e6;border-radius:8px;color:#75551b;font-size:11px;line-height:1.4}body:not(.authenticated)>header,body:not(.authenticated)>main{display:none!important}.logout{margin-left:auto;font-size:12px;padding:7px 10px}@media(max-width:720px){.logout{margin-left:0}}
+body.pdf-open > header,body.pdf-open > main{display:none!important}
+body.pdf-open{background:#edf1f7}
+#pdfPreview[hidden]{display:none}
+#pdfPreview{color:#172944;line-height:1.45}
+.pdf-toolbar{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px clamp(12px,4vw,36px);background:#fff;border-bottom:1px solid #dce4ef}
+.pdf-toolbar button{min-height:44px;font-weight:600;white-space:nowrap}
+.pdf-toolbar .pdf-print{background:#244d8d;color:#fff;border-color:#244d8d}
+.pdf-document{max-width:820px;margin:auto;padding:16px;box-sizing:border-box}
+.pdf-sheet{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:clamp(16px,5vw,36px);margin:0 0 16px;overflow-wrap:anywhere}
+.pdf-sheet h1,.pdf-sheet h2,.pdf-sheet h3{line-height:1.2;color:#182f53}
+.pdf-sheet h1{font-size:clamp(24px,5vw,36px);margin:8px 0}
+.pdf-sheet h2{font-size:clamp(20px,4vw,27px);margin:0 0 12px}
+.pdf-sheet h3{font-size:16px;margin:18px 0 8px}
+.pdf-sheet p{margin:0 0 10px}
+.pdf-subtitle{color:#425a78;font-size:14px}
+.pdf-fields,.pdf-metrics,.pdf-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:16px 0}
+.pdf-fields div,.pdf-totals div{border-top:1px solid #dce4ef;padding:8px 0 0;min-width:0}
+.pdf-fields dt,.pdf-metrics dt,.pdf-totals dt{color:#425a78;font-size:13px;font-weight:600}
+.pdf-fields dd,.pdf-metrics dd,.pdf-totals dd{margin:2px 0 0;font-weight:600}
+.pdf-metrics{grid-template-columns:repeat(3,minmax(0,1fr));background:#f0f5fc;border-radius:8px;padding:12px}
+.pdf-metrics dd,.pdf-totals dd,.pdf-table .pdf-number,.pdf-measures dd{font-variant-numeric:tabular-nums}
+.pdf-totals .pdf-total{grid-column:1/-1;border-top:2px solid #244d8d;padding:10px 0 0}
+.pdf-total dd{font-size:clamp(22px,6vw,32px);line-height:1.1}
+.pdf-table{width:100%;border-collapse:collapse;font-size:14px}
+.pdf-table th,.pdf-table td{padding:9px 8px;border-bottom:1px solid #dce4ef;text-align:left;vertical-align:top}
+.pdf-table th{color:#304768;background:#f0f5fc;font-size:13px}
+.pdf-table .pdf-number{text-align:right;white-space:nowrap}
+.pdf-plan{display:block;width:100%;height:auto;border:1px solid #dce4ef;border-radius:8px}
+.pdf-plan text{font-family:Arial,sans-serif}
+.pdf-plan .pdf-dimension{paint-order:stroke;stroke:#fff;stroke-width:6;stroke-linejoin:round}
+.pdf-room-note{color:#425a78;font-size:13px}
+.pdf-measures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:0}
+.pdf-measures div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px solid #dce4ef}
+.pdf-measures dd{margin:0;text-align:right;white-space:nowrap}
+@media screen and (max-width:520px){
+  .pdf-document{padding:10px}
+  .pdf-sheet{padding:16px}
+  .pdf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pdf-metrics div:last-child{grid-column:1/-1}
+  .pdf-table,.pdf-table tbody{display:block}
+  .pdf-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .pdf-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px;padding:9px 0;border-bottom:1px solid #dce4ef}
+  .pdf-table td{padding:0;border:0;min-width:0}
+  .pdf-table td:first-child{grid-column:1/-1;font-weight:600}
+  .pdf-table .pdf-number{text-align:left;white-space:normal}
+  .pdf-table .pdf-number::before{content:attr(data-label);display:block;color:#425a78;font-size:12px}
+  .pdf-measures{gap:4px 12px;font-size:13px}
+}
+@page{size:A4;margin:13mm}
+@media print{
+  body.pdf-open{margin:0;background:#fff}
+  #pdfPreview{font-size:10pt;color:#172944;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .pdf-toolbar{display:none!important}
+  .pdf-document{max-width:none;padding:0}
+  .pdf-sheet{border:0;border-radius:0;padding:0;margin:0;overflow:visible}
+  .pdf-sheet h1{font-size:24pt;margin:3mm 0}
+  .pdf-sheet h2{font-size:17pt}
+  .pdf-sheet h3{font-size:12pt}
+  .pdf-sheet h1,.pdf-sheet h2,.pdf-sheet h3{break-after:avoid-page}
+  .pdf-fields,.pdf-metrics,.pdf-totals{break-inside:avoid}
+  .pdf-table thead{display:table-header-group}
+  .pdf-table tr,.pdf-measures div{break-inside:avoid}
+  .pdf-table th,.pdf-table td{padding:2mm}
+  .pdf-room{break-before:page;page-break-before:always}
+  .pdf-plan{max-height:133mm;break-inside:avoid}
+  .pdf-measures{font-size:9pt}
+}
 </style></head><body><section class="login-screen" id="loginScreen" aria-label="Вход в приложение"><form class="login-card" onsubmit="return signIn(event)"><h1>⌖ Потолок</h1><p>Войдите, чтобы открыть редактор чертежей и смет.</p><label for="loginName">Логин</label><input id="loginName" name="username" autocomplete="username" required><label for="loginPassword">Пароль</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><div class="login-error" id="loginError" role="alert"></div><button class="primary" type="submit">Войти</button><div class="login-warning">Временный вход для проверки. На публичном статическом сайте логин и пароль можно обнаружить в коде страницы; для реальной защиты понадобится серверная авторизация.</div></form></section><header><h1>⌖ Потолок — замеры и сметы</h1><button class="logout" type="button" onclick="signOut()">Выйти</button><div class="projectbar"><select id="projectPicker" onchange="switchProject(this.value)"></select><button onclick="newProject()">＋ Новый заказ</button><button onclick="deleteProject()">Удалить заказ</button></div></header><main><section class="card draw"><div class="ceiling-setup"><h2>1. Выберите потолок</h2><label for="ceilingMaterial">Материал потолка</label><select id="ceilingMaterial"><option value="fabric">Полотно</option></select><label for="ceilingType">2. Выберите профиль</label><select id="ceilingType"><option value="normal">Обычный</option><option value="shadow">Теневой</option><option value="floating">Парящий</option></select><div class="sub">Выбранные полотно и профиль автоматически добавляются в смету.</div></div><h2>3. Построение потолка</h2><div class="sub" id="status">Коснитесь сетки, чтобы поставить точку. Потяните вершину или стену, чтобы её переместить.</div><div id="contourWarning" class="sub" style="color:#a12727" role="status" hidden></div><div class="room"><select id="roomPicker" aria-label="Выбрать помещение" onchange="switchRoom(this.value)"></select><button type="button" onclick="addRoom()">＋ Комната</button><button type="button" onclick="deleteRoom()">Удалить комнату</button><input id="room" value="Комната 1" placeholder="Название помещения"><label>Шаг сетки, м</label><input id="step" type="number" min=".01" step=".01" value="1.00"></div><div class="actions"><button id="undoButton" onclick="undo()">↶ Отменить</button><button id="close" class="primary" disabled onclick="closeShape()">Замкнуть</button><button onclick="clearAll()">Очистить</button><button id="panButton" onclick="togglePan()">✋ Переместить</button><button id="diagButton" onclick="toggleDiagonal()">Добавить диагональ</button><button id="editDiag" type="button" onclick="editSelectedDiagonal()" disabled>Изменить длину</button><button id="deleteDiag" onclick="deleteDiagonal()" disabled>Удалить диагональ</button><select id="objTool" aria-label="Добавить объект"><option value="">Добавить объект…</option><option value="lightLine">Световая линия</option><option value="track">Трековая система</option><option value="curtain">Парящая штора</option><option value="chandelier">Люстра</option><option value="spot">Световая точка</option></select><button id="deleteObject" onclick="deleteObject()" disabled>Удалить объект</button></div><canvas id="plan"></canvas><div class="metrics"><div><small>Площадь</small><b id="area">0 м²</b></div><div><small>Периметр</small><b id="perimeter">0 м</b></div><div><small>Сторон</small><b id="count">0</b></div></div><div class="segments"><b>Длины линий — можно редактировать</b><div id="sides" class="sub">Нарисуйте контур и замкните его</div><h3>Диагонали</h3><div id="diagonalList" class="sub">Появятся после замыкания контура</div></div></section>
-<aside class="card estimate"><div><h2>Данные заказа</h2><div class="sub">Эти данные попадут в оба документа</div></div><div class="fields"><input id="projectName" class="wide" placeholder="Название заказа"><input id="customer" placeholder="Клиент"><input id="phone" placeholder="Телефон"><input id="address" class="wide" placeholder="Адрес монтажа"><input id="installer" placeholder="Монтажник"><input id="date" type="date"></div><div id="orderStats" class="sub"></div><h3>Позиции · количество · цена клиенту · закупка</h3><div class="itemhead"><span>Работа / материал</span><span>Кол-во</span><span>Клиент ₽</span><span>Закупка ₽</span><span></span></div><div id="items"></div><div class="additem"><select id="addItemPicker" aria-label="Выбрать позицию для добавления"></select><button type="button" onclick="addItem()">＋ Добавить</button></div><div class="fields"><input id="discount" placeholder="Скидка клиенту, ₽" type="number" min="0" value="0"><input id="extra" placeholder="Доп. расходы, ₽" type="number" min="0" value="0"></div><div class="amount"><span>Итого клиенту</span><b id="clientTotal"></b></div><div class="amount"><span>Закупка и расходы</span><b id="costTotal"></b></div><div class="profit"><span>Остаток до прочих расходов</span><b id="margin"></b></div><div class="pdfbuttons"><button class="primary" onclick="makePDF('client')">PDF для клиента</button><button onclick="makePDF('installer')">Внутренний PDF</button><button onclick="makePDF('production')">Чертёж монтажнику</button></div><p class="note">В клиентском документе будут только согласованные позиции и сумма. Внутренний документ покажет закупку и разницу. Оба PDF содержат чертёж и размеры. Проверьте цены и данные перед отправкой.</p></aside></main>
+<aside class="card estimate"><div><h2>Данные заказа</h2><div class="sub">Эти данные попадут в оба документа</div></div><div class="fields"><input id="projectName" class="wide" placeholder="Название заказа"><input id="customer" placeholder="Клиент"><input id="phone" placeholder="Телефон"><input id="address" class="wide" placeholder="Адрес монтажа"><input id="installer" placeholder="Монтажник"><input id="date" type="date"></div><div id="orderStats" class="sub"></div><h3>Позиции · количество · цена клиенту · закупка</h3><div class="itemhead"><span>Работа / материал</span><span>Кол-во</span><span>Клиент ₽</span><span>Закупка ₽</span><span></span></div><div id="items"></div><div class="additem"><select id="addItemPicker" aria-label="Выбрать позицию для добавления"></select><button type="button" onclick="addItem()">＋ Добавить</button></div><div class="fields"><input id="discount" placeholder="Скидка клиенту, ₽" type="number" min="0" value="0"><input id="extra" placeholder="Доп. расходы, ₽" type="number" min="0" value="0"></div><div class="amount"><span>Итого клиенту</span><b id="clientTotal"></b></div><div class="amount"><span>Закупка и расходы</span><b id="costTotal"></b></div><div class="profit"><span>Остаток до прочих расходов</span><b id="margin"></b></div><div class="pdfbuttons"><button class="primary" onclick="makePDF('client')">PDF для клиента</button><button onclick="makePDF('installer')">Внутренний PDF</button><button onclick="makePDF('production')">Чертёж монтажнику</button></div><p class="note">В клиентском документе будут только согласованные позиции и сумма. Внутренний документ покажет закупку и разницу. Оба PDF содержат чертёж и размеры. Проверьте цены и данные перед отправкой.</p></aside></main><section id="pdfPreview" aria-labelledby="pdfTitle" hidden>
+  <div class="pdf-toolbar">
+    <button id="pdfBack" type="button" onclick="closePDF()">← К заказу</button>
+    <button class="pdf-print" type="button" onclick="window.print()">Печать / PDF</button>
+  </div>
+  <article id="pdfDocument" class="pdf-document"></article>
+</section>
+
 <script>
 const canvas=document.querySelector('#plan'),ctx=canvas.getContext('2d'),baseCell=28,$=id=>document.getElementById(id);let cell=baseCell,pts=[],closed=false,viewOffset={x:0,y:0},rooms=[],activeRoom=0,projects=[],activeProject=0,loadingProject=false;const kinds=[['Полотно','area','м²'],['Обычный профиль потолка','profile_normal','пог. м'],['Теневой профиль потолка','profile_shadow','пог. м'],['Парящий профиль потолка','profile_floating','пог. м'],['Монтаж','area','м²'],['Монтаж светильника','spots','шт.'],['Монтаж люстры','chandeliers','шт.'],['Обвод трубы','pipes','шт.'],['Световая линия','light_line','пог. м'],['Профиль для парящей шторы','curtain_profile','пог. м'],['Трековая система','track','пог. м']];let activeItems=[],itemValues=kinds.map(()=>({q:'0',c:'0',k:'0'}));function profileItem(type){return({normal:1,shadow:2,floating:3}[type]||1)}function requiredItems(){return[0,...new Set(rooms.map(r=>profileItem(r.ceilingType)))]}function syncSelectedItems(){let required=requiredItems(),before=JSON.stringify(activeItems);activeItems=activeItems.filter(i=>i===0||(i>=1&&i<=3?required.includes(i):true));required.forEach(i=>{if(!activeItems.includes(i))activeItems.push(i)});if(before!==JSON.stringify(activeItems))renderItems(itemValues,activeItems)}function isRequiredItem(i){return i===0||requiredItems().includes(i)}let panMode=false,diagonalMode=false,diagonalStart=null,diagonals=[],selectedDiagonal=-1,objects=[],objectStart=null,selectedObject=-1;const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),cash=n=>fmt(n)+' ₽',step=()=>Math.max(.01,+$('step').value||1);$('date').value=new Date().toISOString().slice(0,10);
 function renderItems(saved,itemOrder){itemValues=kinds.map((_,i)=>({q:saved?.[i]?.q??'0',c:saved?.[i]?.c??'0',k:saved?.[i]?.k??'0'}));activeItems=Array.isArray(itemOrder)?itemOrder.filter((i,n,a)=>Number.isInteger(i)&&i>=0&&i<kinds.length&&a.indexOf(i)===n):kinds.map((_,i)=>i).filter(i=>(+itemValues[i].c||0)>0||(+itemValues[i].k||0)>0||(i===7&&(+itemValues[i].q||0)>0));$('items').innerHTML=activeItems.length?activeItems.map(i=>{let k=kinds[i],v=itemValues[i];return `<div class="item"><span class="label">${k[0]}</span><input id="q${i}" type="number" min="0" step="0.01" value="${v.q}" title="Количество"><input id="c${i}" type="number" min="0" value="${v.c}" title="Цена клиенту за единицу"><input id="k${i}" type="number" min="0" value="${v.k}" title="Закупка за единицу"><button class="remove" type="button" title="${isRequiredItem(i)?'Выбрано в настройках потолка':'Убрать позицию'}" ${isRequiredItem(i)?'disabled':''} onclick="removeItem(${i})">×</button></div>`}).join(''):'<div class="emptyitems">Позиции пока не добавлены</div>';document.querySelectorAll('#items input').forEach(e=>e.addEventListener('input',()=>{let i=+e.id.slice(1),key=e.id[0];itemValues[i][key]=e.value;update()}));let picker=$('addItemPicker');picker.innerHTML='<option value="">Выберите работу или материал…</option>'+kinds.map((k,i)=>activeItems.includes(i)?'':`<option value="${i}">${k[0]}</option>`).join('');picker.disabled=activeItems.length===kinds.length}function addItem(){let i=+$('addItemPicker').value;if(!$('addItemPicker').value||activeItems.includes(i))return;activeItems.push(i);renderItems(itemValues,activeItems);update()}function removeItem(i){activeItems=activeItems.filter(x=>x!==i);renderItems(itemValues,activeItems);update()}renderItems();$('date').value=new Date().toISOString().slice(0,10);
@@ -132,11 +206,149 @@ $('undoButton').disabled=!drawingHistory.length&&(closed||!pts.length);
 $('contourWarning').hidden=!issue;
 $('contourWarning').textContent=issue?.message||'';
 $('area').textContent=issue?'—':fmt(g.a)+' м²';$('perimeter').textContent=issue?'—':fmt(g.p)+' м';$('count').textContent=closed?pts.length:Math.max(0,pts.length-1);$('close').disabled=pts.length<3||closed;$('diagButton').disabled=!closed||pts.length<4;$('editDiag').disabled=$('deleteDiag').disabled=!closed||!diagonals[selectedDiagonal];$('sides').innerHTML=closed?pts.map((p,i)=>{let b=pts[(i+1)%pts.length],len=Math.hypot(b.x-p.x,b.y-p.y)*step();return `<div class="seg"><b>${i+1}</b><span>Линия ${vertexName(i)}–${vertexName((i+1)%pts.length)}</span><input type="number" min=".01" step=".01" value="${len.toFixed(2)}" onchange="changeSide(${i},this.value)"></div>`}).join(''):'После замыкания здесь можно поправить длину каждой стороны';$('diagonalList').innerHTML=closed&&diagonals.length?diagonals.map((d,i)=>{let a=pts[d[0]],b=pts[d[1]],len=Math.hypot(b.x-a.x,b.y-a.y)*step();return `<div class="seg"><b>${i+1}</b><span>${vertexName(d[0])}–${vertexName(d[1])}</span><input type="number" min=".01" step=".01" value="${len.toFixed(2)}" onchange="changeDiagonal(${i},this.value)"></div>`}).join(''):'Автоматически поделим контур диагоналями после замыкания';let qs=blocked?Array(kinds.length).fill(0):quantities(),clients=[],costs=[];kinds.forEach((k,i)=>{if([0,1,2,3,4,5,6,8,9,10].includes(i)){itemValues[i].q=blocked?'':qs[i].toFixed(2);let input=$(`q${i}`);if(input)input.value=itemValues[i].q}clients[i]=activeItems.includes(i)?qs[i]*(+itemValues[i].c||0):0;costs[i]=activeItems.includes(i)?qs[i]*(+itemValues[i].k||0):0});if(rooms[activeRoom])rooms[activeRoom].name=$('room').value||`Комната ${activeRoom+1}`;renderRoomPicker();let sale=clients.reduce((a,b)=>a+b,0)-(+ $('discount').value||0),cost=costs.reduce((a,b)=>a+b,0)+(+ $('extra').value||0);$('orderStats').textContent=blocked?`Исправьте контур в помещении «${blocked.name}», чтобы рассчитать смету.`:`Заказ: ${rooms.length} помещений · площадь ${fmt(qs[0])} м² · периметр ${fmt(rooms.reduce((s,r)=>s+roomGeom(r).p,0))} м`;$('clientTotal').textContent=blocked?'—':cash(Math.max(0,sale));$('costTotal').textContent=blocked?'—':cash(cost);$('margin').textContent=blocked?'—':cash(sale-cost);if(!loadingProject){saveProject()} }
-function svgPlan(r=roomState()){let pts=r.pts||[],diagonals=r.diagonals||[],objects=r.objects||[],st=Math.max(.01,+r.step||1);if(!pts.length)return '<p>Чертёж не добавлен</p>';let xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys),sx=500/(maxx-minx||1),sy=280/(maxy-miny||1),s=Math.min(sx,sy),px=p=>[20+(p.x-minx)*s,20+(p.y-miny)*s],poly=pts.map(p=>px(p).join(',')).join(' ');let labels=pts.map((p,i)=>{let b=pts[(i+1)%pts.length],a=px(p),z=px(b),len=Math.hypot(b.x-p.x,b.y-p.y)*st,mx=(a[0]+z[0])/2,my=(a[1]+z[1])/2;return `<text x="${mx}" y="${my-7}" text-anchor="middle">${fmt(len)} м</text><text x="${a[0]}" y="${a[1]-10}" font-weight="bold">${vertexName(i)}</text>`}).join('');let diagSvg=diagonals.map(d=>{let a=px(pts[d[0]]),b=px(pts[d[1]]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#778294" stroke-width="2" stroke-dasharray="6 4"/><text x="${mx}" y="${my}" text-anchor="middle">${vertexName(d[0])}–${vertexName(d[1])} · ${fmt(Math.hypot(pts[d[1]].x-pts[d[0]].x,pts[d[1]].y-pts[d[0]].y)*st)} м</text>`}).join('');let objectSvg=objects.map(o=>{let a=px(o.a),b=o.b?px(o.b):a,color=o.type==='lightLine'?'#20b8d0':o.type==='track'?'#303b4d':'#a35bb5';if(o.type==='spot'||o.type==='chandelier')return `<text x="${a[0]}" y="${a[1]}" text-anchor="middle" fill="${color}" font-size="22">${o.type==='spot'?'⊙':'✦'}</text>`;return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${color}" stroke-width="4"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-6}" text-anchor="middle">${objectName(o.type)}</text>`}).join('');return `<svg viewBox="0 0 540 330" style="width:100%;height:310px;border:1px solid #ddd"><polygon points="${poly}" fill="#eaf0fa" stroke="#244d8d" stroke-width="3"/>${diagSvg}${objectSvg}${labels}</svg>`}
-function makePDF(type){if(rooms[activeRoom])rooms[activeRoom]=roomState();
-const blocked=invalidRoom();
-if(blocked){alert(`Исправьте контур в помещении «${blocked.name}» перед печатью.`);return}
-let internal=type==='installer',production=type==='production',qs=quantities(),sale=activeItems.reduce((s,i)=>s+qs[i]*(+itemValues[i].c||0),0)-(+ $('discount').value||0),cost=activeItems.reduce((s,i)=>s+qs[i]*(+itemValues[i].k||0),0)+(+ $('extra').value||0),caption=production?'ЧЕРТЁЖ ДЛЯ МОНТАЖА':internal?'ВНУТРЕННЯЯ СМЕТА МОНТАЖНИКА':'СМЕТА ДЛЯ КЛИЕНТА';let rows=activeItems.map(i=>{let k=kinds[i];if(qs[i]<=0)return '';let price=internal?(+itemValues[i].k||0):(+itemValues[i].c||0);return `<tr><td>${k[0]}</td><td>${fmt(qs[i])} ${k[2]}</td>${production?'':`<td>${cash(price)}</td><td>${cash(qs[i]*price)}</td>`}</tr>`}).join(''),roomPages=rooms.map(r=>{let g=roomGeom(r);return `<section class="roompage"><h2>${r.name}</h2><p>Площадь: ${fmt(g.a)} м² · Периметр: ${fmt(g.p)} м · Профиль: ${{normal:'Обычный',shadow:'Теневой',floating:'Парящий'}[r.ceilingType]||'Обычный'}</p>${svgPlan(r)}</section>`}).join('');let tableHead=production?'<th>Позиция</th><th>Количество</th>':'<th>Позиция</th><th>Количество</th><th>Цена</th><th>Сумма</th>';let footer=production?`<h2>Работы и материалы</h2><table><thead><tr>${tableHead}</tr></thead><tbody>${rows}</tbody></table><p>Сверьте размеры на объекте перед монтажом.</p>`:internal?`<table><thead><tr>${tableHead}</tr></thead><tbody>${rows}</tbody></table><p>Дополнительные расходы: ${cash(+$('extra').value||0)}</p><p>Цена клиенту: ${cash(Math.max(0,sale))}</p><p class="sum">Закупка и расходы: ${cash(cost)}</p><p class="sum">Остаток до прочих расходов: ${cash(sale-cost)}</p>`:`<table><thead><tr>${tableHead}</tr></thead><tbody>${rows}</tbody></table><p>Скидка: ${cash(+$('discount').value||0)}</p><p class="sum">ИТОГО К ОПЛАТЕ: ${cash(Math.max(0,sale))}</p>`;let win=window.open('','_blank');if(!win){alert('Разрешите всплывающие окна для печати PDF.');return}win.document.write(`<!doctype html><html lang="ru"><meta charset="utf-8"><title>${caption}</title><style>body{font:13px Arial,sans-serif;color:#222;margin:28px}h1{font-size:20px}h2{font-size:16px;margin-bottom:8px}table{width:100%;border-collapse:collapse;margin:15px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.sum{font-size:18px;font-weight:bold;margin-top:20px}.muted{color:#555}.roompage{page-break-before:always}.roompage:first-of-type{page-break-before:auto}svg{max-height:520px}@page{size:A4;margin:16mm}</style><h1>${caption}</h1><p><b>Заказ:</b> ${$('projectName').value||'Потолки'} &nbsp; <b>Дата:</b> ${$('date').value}</p><p><b>Клиент:</b> ${$('customer').value||'—'} &nbsp; <b>Телефон:</b> ${$('phone').value||'—'}<br><b>Адрес:</b> ${$('address').value||'—'}<br><b>Монтажник:</b> ${$('installer').value||'—'}</p><h2>Сводка по заказу · ${rooms.length} помещений</h2>${footer}<h2>Чертежи помещений</h2>${roomPages}<p class="muted">Размеры и цены необходимо сверить перед выполнением работ.</p><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>`);win.document.close()}
+const pdfText=value=>String(value??'').replace(/[&<>"']/g,char=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
+})[char]);
+const profileNames={normal:'Обычный',shadow:'Теневой',floating:'Парящий'};
+const pdfLength=(a,b,scale)=>fmt(Math.hypot(b.x-a.x,b.y-a.y)*scale)+' м';
+let pdfEditorScroll=0,pdfEditorFocus=null,pdfEditorTitle='';
+
+function svgPlan(room){
+  const points=room.pts||[],objects=room.objects||[],diagonals=room.diagonals||[];
+  if(!points.length)return '<p class="pdf-room-note">Чертёж не добавлен</p>';
+  const allPoints=[...points,...objects.flatMap(o=>o.b?[o.a,o.b]:[o.a])];
+  const xs=allPoints.map(p=>p.x),ys=allPoints.map(p=>p.y);
+  const minX=Math.min(...xs),minY=Math.min(...ys);
+  const width=Math.max(...xs)-minX,height=Math.max(...ys)-minY;
+  const svgWidth=560,padding=48;
+  const svgHeight=Math.max(235,Math.min(460,svgWidth*height/(width||1)+padding));
+  const scale=Math.min((svgWidth-2*padding)/(width||1),(svgHeight-2*padding)/(height||1));
+  const offsetX=(svgWidth-width*scale)/2,offsetY=(svgHeight-height*scale)/2;
+  const project=p=>({x:offsetX+(p.x-minX)*scale,y:offsetY+(p.y-minY)*scale});
+  const meters=Math.max(.01,+room.step||1);
+  const line=(a,b,style)=>`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${style}/>`;
+  const label=(x,y,text,style='')=>`<text class="pdf-dimension" x="${x}" y="${y}" text-anchor="middle" ${style}>${text}</text>`;
+  const outline=points.map(p=>{const a=project(p);return `${a.x},${a.y}`}).join(' ');
+  const shape=room.closed?'polygon':'polyline';
+  const diagonalLayer=diagonals.map(([i,j])=>{
+    const a=project(points[i]),b=project(points[j]);
+    return line(a,b,'stroke="#697d99" stroke-width="2" stroke-dasharray="7 5"')+
+      (diagonals.length<=5?label((a.x+b.x)/2,(a.y+b.y)/2+5,pdfLength(points[i],points[j],meters),'font-size="15" fill="#435a78"'):'');
+  }).join('');
+  const wallLayer=points.map((p,i)=>{
+    const a=project(p),next=(i+1)%points.length,b=project(points[next]);
+    const length=Math.hypot(b.x-a.x,b.y-a.y)||1;
+    const measure=points.length<=10&&(room.closed||next!==0)
+      ?label((a.x+b.x)/2+(b.y-a.y)/length*14,(a.y+b.y)/2-(b.x-a.x)/length*14+5,pdfLength(p,points[next],meters),'font-size="16" fill="#244d8d"'):'';
+    return `<circle cx="${a.x}" cy="${a.y}" r="4" fill="#244d8d"/>`+
+      label(a.x+11,a.y-8,vertexName(i),'font-size="17" font-weight="700" fill="#172944"')+measure;
+  }).join('');
+  const objectLayer=objects.map((o,i)=>{
+    const a=project(o.a),b=project(o.b||o.a);
+    const color=o.type==='lightLine'?'#087f90':o.type==='track'?'#333e50':'#8c469f';
+    const item=o.b?line(a,b,`stroke="${color}" stroke-width="4" stroke-linecap="round"`)
+      :`<circle cx="${a.x}" cy="${a.y}" r="6" fill="white" stroke="${color}" stroke-width="3"/>`;
+    return item+label((a.x+b.x)/2+9,(a.y+b.y)/2-9,`№${i+1}`,`font-size="15" font-weight="700" fill="${color}"`);
+  }).join('');
+  return `<svg class="pdf-plan" role="img" aria-label="Чертёж помещения" viewBox="0 0 ${svgWidth} ${svgHeight}" xmlns="http://www.w3.org/2000/svg"><${shape} points="${outline}" fill="${room.closed?'#edf4ff':'none'}" stroke="#244d8d" stroke-width="3" stroke-linejoin="round"/>${diagonalLayer}${wallLayer}${objectLayer}</svg>`;
+}
+
+function pdfDefinition(label,value,highlight=false){
+  return `<div${highlight?' class="pdf-total"':''}><dt>${label}</dt><dd>${pdfText(value)}</dd></div>`;
+}
+function pdfMeasureList(title,values){
+  if(!values.length)return '';
+  return `<h3>${title}</h3><dl class="pdf-measures">${values.map(([label,value])=>pdfDefinition(label,value)).join('')}</dl>`;
+}
+function pdfRoom(room){
+  const shape=roomGeom(room),points=room.pts||[],scale=Math.max(.01,+room.step||1);
+  const walls=points.slice(0,room.closed?points.length:Math.max(0,points.length-1)).map((point,i)=>{
+    const next=(i+1)%points.length;
+    return [vertexName(i)+'–'+vertexName(next),pdfLength(point,points[next],scale)];
+  });
+  const diagonals=(room.diagonals||[]).map(([a,b])=>
+    [vertexName(a)+'–'+vertexName(b),pdfLength(points[a],points[b],scale)]);
+  const objects=(room.objects||[]).map((obj,i)=>
+    [`№${i+1} ${objectName(obj.type)}`,obj.b?pdfLength(obj.a,obj.b,scale):'1 шт.']);
+  return `<section class="pdf-sheet pdf-room"><h2>${pdfText(room.name)}</h2>
+    <dl class="pdf-metrics">${pdfDefinition('Площадь',room.closed?fmt(shape.a)+' м²':'—')}
+    ${pdfDefinition('Периметр',room.closed?fmt(shape.p)+' м':'—')}
+    ${pdfDefinition('Профиль',profileNames[room.ceilingType]||profileNames.normal)}</dl>
+    ${points.length&&!room.closed?'<p class="pdf-room-note">Контур открыт. Указаны длины нанесённых сторон.</p>':''}
+    ${svgPlan(room)}
+    ${pdfMeasureList('Длины сторон',walls)}
+    ${pdfMeasureList('Диагонали',diagonals)}
+    ${pdfMeasureList('Освещение и оборудование',objects)}
+  </section>`;
+}
+function pdfOrderTable(type,qs){
+  const production=type==='production';
+  const cell=(label,value)=>`<td class="pdf-number" data-label="${label}">${pdfText(value)}</td>`;
+  const rows=activeItems.filter(i=>qs[i]>0).map(i=>{
+    const price=+(type==='installer'?itemValues[i].k:itemValues[i].c)||0;
+    return `<tr><td>${kinds[i][0]}</td>${cell('Количество',fmt(qs[i])+' '+kinds[i][2])}${production?'':cell('Цена',cash(price))+cell('Сумма',cash(qs[i]*price))}</tr>`;
+  });
+  if(!rows.length)return '<p class="pdf-room-note">Позиции с указанным количеством пока отсутствуют.</p>';
+  return `<table class="pdf-table"><thead><tr><th scope="col">Позиция</th><th scope="col" class="pdf-number">Количество</th>
+    ${production?'':'<th scope="col" class="pdf-number">Цена</th><th scope="col" class="pdf-number">Сумма</th>'}
+    </tr></thead><tbody>${rows.join('')}</tbody></table>`;
+}
+function pdfOrderTotals(type,qs){
+  if(type==='production')return '';
+  const discount=+$('discount').value||0,extra=+$('extra').value||0;
+  const sale=activeItems.reduce((sum,i)=>sum+qs[i]*(+itemValues[i].c||0),0)-discount;
+  const cost=activeItems.reduce((sum,i)=>sum+qs[i]*(+itemValues[i].k||0),0)+extra;
+  const totals=type==='installer'
+    ?pdfDefinition('Дополнительные расходы',cash(extra))+pdfDefinition('Цена клиенту',cash(Math.max(0,sale)))+
+      pdfDefinition('Закупка и расходы',cash(cost))+pdfDefinition('Остаток до прочих расходов',cash(sale-cost),true)
+    :pdfDefinition('Скидка',cash(discount))+pdfDefinition('Итого к оплате',cash(Math.max(0,sale)),true);
+  return `<dl class="pdf-totals">${totals}</dl>`;
+}
+function pdfDocument(type){
+  const title={client:'Смета для клиента',installer:'Внутренняя смета монтажника',production:'Монтажный чертёж'}[type];
+  const numberOfRooms=rooms.length,qs=quantities();
+  const orderName=$('projectName').value||'Потолки';
+  const date=$('date').value.split('-').reverse().join('.');
+  const details=[['Клиент','customer'],['Телефон','phone'],['Адрес','address'],['Монтажник','installer']]
+    .map(([label,id])=>pdfDefinition(label,$(id).value||'—')).join('');
+  const summary=`<section class="pdf-sheet"><h1 id="pdfTitle">${title}</h1>
+    <p class="pdf-subtitle">${pdfText([orderName,date].filter(Boolean).join(' · '))}</p>
+    <dl class="pdf-fields">${details}</dl>
+    <dl class="pdf-metrics">${pdfDefinition('Помещения',numberOfRooms)}
+      ${pdfDefinition('Площадь',fmt(qs[0])+' м²')}
+      ${pdfDefinition('Профиль',fmt(rooms.reduce((sum,r)=>sum+roomGeom(r).p,0))+' пог. м')}</dl>
+    <h2>Работы и материалы</h2>${pdfOrderTable(type,qs)}${pdfOrderTotals(type,qs)}
+    <p class="pdf-room-note">${type==='production'?'Сверьте размеры на объекте перед монтажом.':'Сверьте размеры и цены перед выполнением работ.'}</p>
+  </section>`;
+  return {title,markup:summary+rooms.map(pdfRoom).join('')};
+}
+function makePDF(type){
+  if(rooms[activeRoom])rooms[activeRoom]=roomState();
+  const blocked=invalidRoom();
+  if(blocked){alert(`Исправьте контур в помещении «${blocked.name}» перед печатью.`);return}
+  const doc=pdfDocument(type);
+  pdfEditorScroll=window.scrollY;
+  pdfEditorFocus=document.activeElement;
+  pdfEditorTitle=document.title;
+  $('pdfDocument').innerHTML=doc.markup;
+  $('pdfPreview').hidden=false;
+  document.title=doc.title;
+  document.body.classList.add('pdf-open');
+  $('pdfBack').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function closePDF(){
+  $('pdfPreview').hidden=true;
+  document.body.classList.remove('pdf-open');
+  document.title=pdfEditorTitle;
+  resize();
+  pdfEditorFocus?.focus({preventScroll:true});
+  window.scrollTo(0,pdfEditorScroll);
+}
+window.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!$('pdfPreview').hidden)closePDF();
+});
+
 function handleDrawingPress(e){
   if($('objTool').value){handleObjectTap(e);return}if(diagonalMode){handleDiagonalTap(e);return}if(panMode)return;if(closed){let obj=objectAt(e);if(obj>=0){selectedObject=obj;$('deleteObject').disabled=false;draw();return}editOnDrawing(e);return}let r=canvas.getBoundingClientRect(),p={x:Math.round((e.clientX-r.left-viewOffset.x)/cell),y:Math.round((e.clientY-r.top-viewOffset.y)/cell)};if(!pts.some(q=>q.x===p.x&&q.y===p.y)){rememberDrawing();closeAttempted=false;pts.push(p);draw()}
 }
