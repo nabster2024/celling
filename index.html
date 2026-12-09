@@ -75,6 +75,7 @@ body.pdf-open{background:#edf1f7}
 .curtain-editor select,.curtain-editor input,.curtain-estimate-line input{width:100%;min-width:0;font-size:16px}
 .curtain-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .curtain-fields[hidden],.curtain-editor label[hidden]{display:none}
+#curtainFullWall{grid-column:1/-1;min-height:40px}
 #curtainOffsets,#curtainHint{grid-column:1/-1;margin:0}
 #curtainHint:empty{display:none}
 #curtainEstimateDetails{margin:4px 0 8px;padding:0 8px;background:#f4f6fb;border-radius:8px}
@@ -120,6 +121,7 @@ body.pdf-open{background:#edf1f7}
   <div id="curtainFields" class="curtain-fields" hidden>
     <label>Стена<select id="curtainWall" onchange="changeCurtainWall(this.value)"></select></label>
     <label>Длина, м<input id="curtainLength" type="number" inputmode="decimal" min="0.01" step="0.01" onchange="changeCurtainLength(activeRoom,selectedObject,this.value)"></label>
+    <button id="curtainFullWall" type="button" onclick="extendCurtainToWall()">На всю стену</button>
     <div id="curtainOffsets" class="curtain-fields">
       <label>От стены, м<input id="curtainOffset" type="number" inputmode="decimal" min="0" step="0.01" onchange="editCurtainOffset('offset',this.value)"></label>
       <label><span id="curtainStartLabel">От начала стены, м</span><input id="curtainStart" type="number" inputmode="decimal" min="0" step="0.01" onchange="editCurtainOffset('start',this.value)"></label>
@@ -685,6 +687,7 @@ function renderCurtainEditor(){
   wallPicker.value=frame?String(mount.wall):'';
   $('curtainLength').value=curtainLength(current,step()).toFixed(2);
   $('curtainOffsets').hidden=!frame;
+  $('curtainFullWall').disabled=!closed||!frame;
   const hint=$('curtainHint');
   hint.textContent=!closed?'Замкните контур, чтобы привязать штору к стене.':
     !frame?'Выберите стену, чтобы задать отступы.':'';
@@ -715,6 +718,21 @@ function changeCurtainWall(value){
   rememberDrawing();
   objects[selectedObject]=objectGeometry(next,pts,step());
   selectObject(selectedObject);
+}
+function extendCurtainToWall(){
+  const object=objects[selectedObject],mount=object?.mount;
+  if(!closed||object?.type!=='curtain'||!mount)return;
+  const meters=step(),wall=curtainWall(pts,mount.wall,meters);
+  if(!wall||mount.start===0&&Math.abs(mount.length-wall.length)<curtainTolerance)return;
+  const next={...object,mount:{...mount,start:0,length:wall.length}};
+  if(curtainFitIssue(next,pts,meters)){
+    alert('При таком отступе штора на всю стену выходит за контур. Уменьшите отступ от стены.');
+    return;
+  }
+  rememberDrawing();
+  objects[selectedObject]=objectGeometry(next,pts,meters);
+  $('status').textContent='Парящая штора на всю стену';
+  draw();
 }
 function editCurtainOffset(field,value){
   const current=objects[selectedObject],mount=current?.mount;
