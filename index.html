@@ -82,6 +82,7 @@ body.pdf-open{background:#edf1f7}
 #q9:not([readonly]){font-size:16px}
 </style></head><body><section class="login-screen" id="loginScreen" aria-label="Вход в приложение"><form class="login-card" onsubmit="return signIn(event)"><h1>⌖ Потолок</h1><p>Войдите, чтобы открыть редактор чертежей и смет.</p><label for="loginName">Логин</label><input id="loginName" name="username" autocomplete="username" required><label for="loginPassword">Пароль</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><div class="login-error" id="loginError" role="alert"></div><button class="primary" type="submit">Войти</button><div class="login-warning">Временный вход для проверки. На публичном статическом сайте логин и пароль можно обнаружить в коде страницы; для реальной защиты понадобится серверная авторизация.</div></form></section><header><h1>⌖ Потолок — замеры и сметы</h1><button class="logout" type="button" onclick="signOut()">Выйти</button><div class="projectbar"><select id="projectPicker" onchange="switchProject(this.value)"></select><button onclick="newProject()">＋ Новый заказ</button><button onclick="deleteProject()">Удалить заказ</button></div></header><main><section class="card draw"><div class="ceiling-setup"><h2>1. Выберите потолок</h2><label for="ceilingMaterial">Материал потолка</label><select id="ceilingMaterial"><option value="fabric">Полотно</option></select><label for="ceilingType">2. Выберите профиль</label><select id="ceilingType"><option value="normal">Обычный</option><option value="shadow">Теневой</option><option value="floating">Парящий</option></select><div class="sub">Выбранные полотно и профиль автоматически добавляются в смету.</div></div><h2>3. Построение потолка</h2><div class="sub" id="status">Коснитесь сетки, чтобы поставить точку. Потяните вершину или стену, чтобы её переместить.</div><div id="contourWarning" class="sub" style="color:#a12727" role="status" hidden></div><div class="room"><select id="roomPicker" aria-label="Выбрать помещение" onchange="switchRoom(this.value)"></select><button type="button" onclick="addRoom()">＋ Комната</button><button type="button" onclick="deleteRoom()">Удалить комнату</button><input id="room" value="Комната 1" placeholder="Название помещения"><label>Шаг сетки, м</label><input id="step" type="number" min=".01" step=".01" value="1.00"></div><div class="actions"><button id="undoButton" onclick="undo()">↶ Отменить</button><button id="close" class="primary" disabled onclick="closeShape()">Замкнуть</button><button onclick="clearAll()">Очистить</button><button id="panButton" onclick="togglePan()">✋ Переместить</button><button id="diagButton" onclick="toggleDiagonal()">Добавить диагональ</button><button id="editDiag" type="button" onclick="editSelectedDiagonal()" disabled>Изменить длину</button><button id="deleteDiag" onclick="deleteDiagonal()" disabled>Удалить диагональ</button><select id="objTool" aria-label="Добавить объект"><option value="">Добавить объект…</option><option value="lightLine">Световая линия</option><option value="track">Трековая система</option><option value="curtain">Парящая штора</option><option value="chandelier">Люстра</option><option value="spot">Световая точка</option></select><button id="deleteObject" onclick="deleteObject()" disabled>Удалить объект</button></div><canvas id="plan"></canvas><section id="curtainEditor" class="curtain-editor" aria-label="Парящая штора" hidden>
   <h3>Парящая штора</h3>
+  <p id="curtainBoundaryWarning" class="sub" style="color:#a12727" role="status" hidden>Штора выходит за контур. Выберите её и исправьте положение.</p>
   <label>Штора в помещении
     <select id="curtainPicker" onchange="selectObject(this.value===''?-1:Number(this.value))"></select>
   </label>
@@ -121,7 +122,8 @@ function vertexName(i){return i<26?String.fromCharCode(65+i):'A'+(i-25)}function
   const width=Math.round(rect.width*density),height=Math.round(rect.height*density);
   if(canvas.width!==width)canvas.width=width;
   if(canvas.height!==height)canvas.height=height;
-  draw2D(false,pointerPress?.preview??pts);
+  const preview=pointerPress?.preview;
+  draw2D(false,preview&&!blockedCurtainByContour(preview)?preview:pts);
 }
 function draw2D(updateOrder=true,points=pts){let pts=points,r=canvas.getBoundingClientRect(),d=devicePixelRatio||1,w=r.width,h=r.height;if(!w||!h){if(updateOrder)update();return}ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#e7eaf0';ctx.lineWidth=1;let gx=((viewOffset.x%cell)+cell)%cell,gy=((viewOffset.y%cell)+cell)%cell;for(let i=gx-cell;i<w;i+=cell){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke()}for(let j=gy-cell;j<h;j+=cell){ctx.beginPath();ctx.moveTo(0,j);ctx.lineTo(w,j);ctx.stroke()}if(pts.length){ctx.beginPath();ctx.moveTo(pts[0].x*cell+viewOffset.x,pts[0].y*cell+viewOffset.y);pts.slice(1).forEach(p=>ctx.lineTo(p.x*cell+viewOffset.x,p.y*cell+viewOffset.y));if(closed){ctx.closePath();ctx.fillStyle='#244d8d18';ctx.fill()}ctx.strokeStyle='#244d8d';ctx.lineWidth=3;ctx.stroke();let count=closed?pts.length:pts.length-1;for(let i=0;i<count;i++){let a=pts[i],b=pts[(i+1)%pts.length],ax=a.x*cell+viewOffset.x,ay=a.y*cell+viewOffset.y,bx=b.x*cell+viewOffset.x,by=b.y*cell+viewOffset.y,mx=(ax+bx)/2,my=(ay+by)/2,dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;ctx.font='12px -apple-system, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';let label=fmt(Math.hypot(b.x-a.x,b.y-a.y)*step())+' м';let tx=mx-dy/len*12,ty=my+dx/len*12;ctx.fillStyle='#fff';ctx.fillRect(tx-23,ty-9,46,18);ctx.fillStyle='#244d8d';ctx.fillText(label,tx,ty)}diagonals.forEach((d,i)=>{let a=pts[d[0]],b=pts[d[1]];if(!a||!b)return;let ax=a.x*cell+viewOffset.x,ay=a.y*cell+viewOffset.y,bx=b.x*cell+viewOffset.x,by=b.y*cell+viewOffset.y;ctx.beginPath();ctx.setLineDash([7,5]);ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.strokeStyle=i===selectedDiagonal?'#e26f28':'#778294';ctx.lineWidth=i===selectedDiagonal?3:2;ctx.stroke();ctx.setLineDash([]);let label=`${vertexName(d[0])}–${vertexName(d[1])} ${fmt(Math.hypot(b.x-a.x,b.y-a.y)*step())} м`,mx=(ax+bx)/2,my=(ay+by)/2;ctx.font='bold 11px -apple-system, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';let tw=ctx.measureText(label).width+10;ctx.fillStyle='#fff';ctx.fillRect(mx-tw/2,my-9,tw,18);ctx.fillStyle=i===selectedDiagonal?'#c45316':'#525e70';ctx.fillText(label,mx,my)});const activeMount=objects[selectedObject]?.mount;
 if(activeMount){
@@ -160,13 +162,33 @@ function editOnDrawing(e){
   const answer=prompt(`Длина стороны ${vertexName(index)}–${vertexName(next)}, м`,current.toFixed(2));
   if(answer!==null)changeSide(index,answer.replace(',','.'));
 }
-function changeDiagonal(i,m){let d=diagonals[i];if(!closed||!d)return;const length=Number(String(m).replace(',','.'));if(!Number.isFinite(length)||length<=0){alert('Введите длину больше нуля.');draw();return}let a=pts[d[0]],b=pts[d[1]],wanted=length/step(),old=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=a.x+(b.x-a.x)/old*wanted,ny=a.y+(b.y-a.y)/old*wanted,dx=nx-b.x,dy=ny-b.y;if(Math.hypot(dx,dy)<1e-9)return;rememberDrawing();for(let j=d[1];j<pts.length;j++){pts[j].x+=dx;pts[j].y+=dy}draw()}function changeSide(i,m){
-const length=Number(m);
-if(!Number.isFinite(length)||length<=0){alert('Введите длину больше нуля.');draw();return}
-const n=pts.length,a=pts[i],b=pts[(i+1)%n],L=length/step();
-if(!a||!b||Math.abs(Math.hypot(b.x-a.x,b.y-a.y)-L)<1e-9)return;
-rememberDrawing();
-if(i<n-1){let a=pts[i],b=pts[i+1],old=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=a.x+(b.x-a.x)/old*L-b.x,dy=a.y+(b.y-a.y)/old*L-b.y;for(let j=i+1;j<n;j++){pts[j].x+=dx;pts[j].y+=dy}}else{let a=pts[0],b=pts[n-1],old=Math.hypot(b.x-a.x,b.y-a.y)||1;b.x=a.x+(b.x-a.x)/old*L;b.y=a.y+(b.y-a.y)/old*L}draw()}
+function changeDiagonal(index,value){
+  const pair=diagonals[index];
+  if(!closed||!pair)return;
+  const length=Number(String(value).replace(',','.'));
+  if(!Number.isFinite(length)||length<=0){alert('Введите длину больше нуля.');draw();return}
+  const [start,end]=pair,a=pts[start],b=pts[end];
+  const wanted=length/step(),old=Math.hypot(b.x-a.x,b.y-a.y);
+  if(Math.abs(old-wanted)<1e-9)return;
+  const ratio=wanted/(old||1)-1;
+  const dx=(b.x-a.x)*ratio,dy=(b.y-a.y)*ratio;
+  commitContourPoints(pts.map((point,i)=>i>=end?{x:point.x+dx,y:point.y+dy}:point));
+}
+function changeSide(index,value){
+  const length=Number(value);
+  if(!Number.isFinite(length)||length<=0){alert('Введите длину больше нуля.');draw();return}
+  const a=pts[index],next=(index+1)%pts.length,b=pts[next];
+  if(!a||!b)return;
+  const wanted=length/step(),old=Math.hypot(b.x-a.x,b.y-a.y);
+  if(Math.abs(old-wanted)<1e-9)return;
+  const ratio=wanted/(old||1)-1;
+  const dx=(b.x-a.x)*ratio,dy=(b.y-a.y)*ratio;
+  const points=pts.map((point,i)=>{
+    if(next===0)return i===index?{x:point.x-dx,y:point.y-dy}:point;
+    return i>=next?{x:point.x+dx,y:point.y+dy}:point;
+  });
+  commitContourPoints(points);
+}
 function cross(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)}function inTriangle(p,a,b,c,orientation){let e=1e-8,u=cross(a,b,p)*orientation,v=cross(b,c,p)*orientation,w=cross(c,a,p)*orientation;return u>=-e&&v>=-e&&w>=-e}function buildAutoDiagonals(){let n=pts.length;if(n<4)return[];let signed=0;for(let i=0;i<n;i++){let a=pts[i],b=pts[(i+1)%n];signed+=a.x*b.y-b.x*a.y}let orientation=signed>=0?1:-1,remain=Array.from({length:n},(_,i)=>i),out=[],guard=0;while(remain.length>3&&guard++<n*n){let clipped=false;for(let k=0;k<remain.length;k++){let prev=remain[(k-1+remain.length)%remain.length],cur=remain[k],next=remain[(k+1)%remain.length],a=pts[prev],b=pts[cur],c=pts[next];if(cross(a,b,c)*orientation<=1e-8)continue;let contains=remain.some(v=>v!==prev&&v!==cur&&v!==next&&inTriangle(pts[v],a,b,c,orientation));if(contains)continue;if(Math.abs(prev-next)!==1&&Math.abs(prev-next)!==n-1)out.push([Math.min(prev,next),Math.max(prev,next)]);remain.splice(k,1);clipped=true;break}if(!clipped)return[]}return out.filter((d,i)=>out.findIndex(q=>q[0]===d[0]&&q[1]===d[1])===i)}function vertexAt(e,maxDistance=22){let r=canvas.getBoundingClientRect(),p={x:e.clientX-r.left-viewOffset.x,y:e.clientY-r.top-viewOffset.y},best=-1,dist=Infinity;pts.forEach((v,i)=>{let d=Math.hypot(p.x-v.x*cell,p.y-v.y*cell);if(d<dist){dist=d;best=i}});return dist<=maxDistance?best:-1}function diagonalAt(e,maxDistance=18){let r=canvas.getBoundingClientRect(),p={x:e.clientX-r.left-viewOffset.x,y:e.clientY-r.top-viewOffset.y},best=-1,dist=Infinity;diagonals.forEach((q,i)=>{let d=distanceToSegment(p,{x:pts[q[0]].x*cell,y:pts[q[0]].y*cell},{x:pts[q[1]].x*cell,y:pts[q[1]].y*cell});if(d<dist){dist=d;best=i}});return dist<=maxDistance?best:-1}function toggleDiagonal(){
   if(!closed)return;
   diagonalMode=!diagonalMode;
@@ -259,6 +281,92 @@ function curtainWall(points,index,meters){
   const ux=dx/units,uy=dy/units;
   return {a,b,ux,uy,nx:-uy*inward,ny:ux*inward,length:units*meters};
 }
+const curtainTolerance=1e-8;
+
+function pointInRoom(point,points){
+  let inside=false;
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length];
+    if(distanceToSegment(point,a,b)<=curtainTolerance)return true;
+    if((a.y>point.y)!==(b.y>point.y)){
+      const crossing=a.x+(point.y-a.y)*(b.x-a.x)/(b.y-a.y);
+      if(point.x<crossing)inside=!inside;
+    }
+  }
+  return inside;
+}
+function segmentInRoom(a,b,points){
+  if(points.length<3||!pointInRoom(a,points)||!pointInRoom(b,points))return false;
+  const dx=b.x-a.x,dy=b.y-a.y,unitsSquared=dx*dx+dy*dy;
+  if(unitsSquared<=curtainTolerance**2)return true;
+  const cuts=[0,1];
+  for(let i=0;i<points.length;i++){
+    const c=points[i],d=points[(i+1)%points.length];
+    const ex=d.x-c.x,ey=d.y-c.y,cx=c.x-a.x,cy=c.y-a.y;
+    const divisor=dx*ey-dy*ex;
+    if(divisor!==0){
+      const alongCurtain=(cx*ey-cy*ex)/divisor;
+      const alongWall=(cx*dy-cy*dx)/divisor;
+      if(alongCurtain>0&&alongCurtain<1&&alongWall>=-curtainTolerance&&alongWall<=1+curtainTolerance){
+        cuts.push(alongCurtain);
+      }
+    }else if(Math.abs(cx*dy-cy*dx)<=curtainTolerance*Math.sqrt(unitsSquared)){
+      for(const point of [c,d]){
+        const t=((point.x-a.x)*dx+(point.y-a.y)*dy)/unitsSquared;
+        if(t>0&&t<1)cuts.push(t);
+      }
+    }
+  }
+  // An indentation can leave both ends inside while the middle crosses a wall.
+  cuts.sort((x,y)=>x-y);
+  return cuts.slice(1).every((end,i)=>{
+    const t=(cuts[i]+end)/2;
+    return pointInRoom({x:a.x+t*dx,y:a.y+t*dy},points);
+  });
+}
+function curtainFitIssue(object,points,meters){
+  const mount=object.mount;
+  if(mount){
+    const wall=curtainWall(points,mount.wall,meters);
+    if(!wall)return 'Укажите стену для парящей шторы.';
+    if(mount.start+mount.length>wall.length+curtainTolerance){
+      return 'Парящая штора выходит за конец стены. Уменьшите длину или отступ от её начала.';
+    }
+  }
+  const {a,b}=objectGeometry(object,points,meters);
+  if(!a||!b||!segmentInRoom(a,b,points)){
+    return 'Парящая штора выходит за контур. Проверьте стену, длину и отступы.';
+  }
+  return '';
+}
+function blockedCurtainByContour(nextPoints,nextStep=step()){
+  if(!closed)return false;
+  const meters=step();
+  return objects.some(object=>object.type==='curtain'&&
+    curtainFitIssue(object,nextPoints,nextStep)&&!curtainFitIssue(object,pts,meters));
+}
+function changeGridStep(){
+  const field=$('step');
+  const previous=rooms[activeRoom]?.step||'1';
+  const next=step();
+  field.value=previous;
+  if(blockedCurtainByContour(pts,next)){
+    $('status').textContent='Этот шаг сетки выведет парящую штору за стену. Сначала поправьте её размеры.';
+  }else field.value=String(next);
+  draw();
+}
+function commitContourPoints(points,successText){
+  if(blockedCurtainByContour(points)){
+    $('status').textContent='Изменение стены выведет парящую штору за контур. Сначала поправьте её размеры или отступы.';
+    draw();
+    return;
+  }
+  rememberDrawing();
+  pts=points;
+  if(successText)$('status').textContent=successText;
+  draw();
+}
+
 function objectGeometry(object,points,meters){
   const mount=object.mount;
   if(object.type!=='curtain'||!mount)return object;
@@ -292,9 +400,19 @@ function addCurtain(e){
     $('status').textContent='Коснитесь нужной стены на схеме';
     return;
   }
-  rememberDrawing();
+  if(contourIssue(pts,true)){
+    $('status').textContent='Исправьте контур перед установкой шторы';
+    return;
+  }
   const mount=mountCurtain(hit.index,Math.min(2,wall.length),0.10);
-  objects.push(objectGeometry({type:'curtain',mount,a:wall.a,b:wall.b},pts,step()));
+  const object={type:'curtain',mount,a:wall.a,b:wall.b};
+  if(curtainFitIssue(object,pts,step()))mount.offset=0;
+  if(curtainFitIssue(object,pts,step())){
+    $('status').textContent='Штора не помещается вдоль выбранной стены';
+    return;
+  }
+  rememberDrawing();
+  objects.push(objectGeometry(object,pts,step()));
   $('objTool').value='';
   selectObject(objects.length-1);
 }
@@ -313,6 +431,8 @@ function renderCurtainEditor(){
   const current=objects[selectedObject];
   const selected=current?.type==='curtain';
   $('curtainEditor').hidden=curtains.length===0;
+  const hasOutsideCurtain=closed&&curtains.some(({object})=>curtainFitIssue(object,pts,step()));
+  $('curtainBoundaryWarning').hidden=!hasOutsideCurtain;
   if(!curtains.length)return;
   const picker=$('curtainPicker');
   picker.innerHTML='<option value="">Выберите штору</option>'+curtains.map(({object,index},order)=>{
@@ -335,6 +455,10 @@ function renderCurtainEditor(){
   const hint=$('curtainHint');
   hint.textContent=!closed?'Замкните контур, чтобы привязать штору к стене.':
     !frame?'Выберите стену, чтобы задать отступы.':'';
+  if(closed){
+    const issue=curtainFitIssue(current,pts,step());
+    if(issue)hint.textContent=issue;
+  }
   if(!frame)return;
   $('curtainOffset').value=mount.offset.toFixed(2);
   $('curtainStart').value=mount.start.toFixed(2);
@@ -342,7 +466,6 @@ function renderCurtainEditor(){
   $('curtainEndLabel').textContent=`До конца ${vertexName((mount.wall+1)%pts.length)}, м`;
   const gap=frame.length-mount.start-mount.length;
   $('curtainEnd').value=gap < -0.005?'':Math.max(0,gap).toFixed(2);
-  if(gap < -0.005)hint.textContent='Штора выходит за конец стены. Проверьте длину или отступ от её начала.';
 }
 function changeCurtainWall(value){
   const current=objects[selectedObject],index=curtainNumber(value);
@@ -352,9 +475,12 @@ function changeCurtainWall(value){
     return;
   }
   const length=curtainLength(current,step());
-  rememberDrawing();
   const mount=mountCurtain(index,length>0?length:Math.min(2,wall.length),current.mount?.offset??0.10);
-  objects[selectedObject]=objectGeometry({...current,mount},pts,step());
+  const next={...current,mount};
+  const issue=curtainFitIssue(next,pts,step());
+  if(issue){alert(issue);renderCurtainEditor();return}
+  rememberDrawing();
+  objects[selectedObject]=objectGeometry(next,pts,step());
   selectObject(selectedObject);
 }
 function editCurtainOffset(field,value){
@@ -372,8 +498,11 @@ function editCurtainOffset(field,value){
   const key=field==='offset'?'offset':'start';
   const distance=field==='offset'?number:Math.max(0,start);
   if(Math.abs(mount[key]-distance)<1e-8)return;
+  const next={...current,mount:{...mount,[key]:distance}};
+  const issue=curtainFitIssue(next,pts,step());
+  if(issue){alert(issue);renderCurtainEditor();return}
   rememberDrawing();
-  objects[selectedObject]=objectGeometry({...current,mount:{...mount,[key]:distance}},pts,step());
+  objects[selectedObject]=objectGeometry(next,pts,step());
   draw();
 }
 function orderCurtains(){
@@ -405,6 +534,9 @@ function changeCurtainLength(roomIndex,index,value){
       y:object.a.y+(units?dy/units:0)*length/meters,
     }};
   }
+  const points=here?pts:room.pts;
+  const issue=(here?closed:room.closed)?curtainFitIssue(next,points,meters):'';
+  if(issue){alert(issue);update();return}
   rememberDrawing(here?null:room);
   list[index]=next;
   if(here)draw();
@@ -796,7 +928,7 @@ canvas.addEventListener('pointermove',e=>{
   }else if(press.vertices.length){
     press.preview=pts.map((point,i)=>press.vertices.includes(i)
       ? {x:point.x+dx/cell,y:point.y+dy/cell} : point);
-    draw2D(false,press.preview);
+    draw2D(false,blockedCurtainByContour(press.preview)?pts:press.preview);
   }
 });
 function saveViewChange(){
@@ -820,10 +952,7 @@ function endDrawingPointer(e){
   if(e.type==='pointerup'){
     if(press.preview){
       if(press.preview.some((point,i)=>point.x!==pts[i].x||point.y!==pts[i].y)){
-        rememberDrawing();
-        pts=press.preview;
-        $('status').textContent=press.vertices.length===1?'Вершина перемещена':'Стена перемещена';
-        draw();
+        commitContourPoints(press.preview,press.vertices.length===1?'Вершина перемещена':'Стена перемещена');
       }
     }else if(!press.pan&&!press.moved&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<=dragThreshold){
       handleDrawingPress(e);
@@ -849,7 +978,7 @@ function togglePan(){panMode=!panMode;diagonalMode=false;diagonalStart=null;draw
   }
   $('status').textContent='Последнее изменение чертежа отменено';
   draw();
-}function clearAll(){if(!pts.length&&!objects.length)return;rememberDrawing();closeAttempted=false;pts=[];closed=false;diagonalMode=false;$('diagButton').classList.remove('primary');objects=[];selectedObject=-1;objectStart=null;$('deleteObject').disabled=true;diagonals=[];selectedDiagonal=-1;diagonalStart=null;$('deleteDiag').disabled=true;draw()}document.querySelectorAll('input,select').forEach(e=>{if(e.id==='step')e.addEventListener('input',draw);else if(!['projectPicker','roomPicker','q9'].includes(e.id)&&!e.id.startsWith('curtain'))e.addEventListener('input',update)});$('ceilingType').addEventListener('change',update);$('projectName').addEventListener('input',update);$('room').addEventListener('input',()=>{if(rooms[activeRoom]){rooms[activeRoom].name=$('room').value;renderRoomPicker();update()}});$('objTool').addEventListener('change',()=>{objectStart=null;if($('objTool').value){panMode=false;diagonalMode=false;diagonalStart=null;draw2D(false);$('panButton').classList.remove('primary');$('diagButton').classList.remove('primary');$('status').textContent=$('objTool').value==='curtain'?(closed?'Коснитесь стены для установки парящей шторы':'Сначала замкните контур') : ['lightLine','track'].includes($('objTool').value)?`Выбрано: ${objectName($('objTool').value)} — коснитесь начала и конца`:`Выбрано: ${objectName($('objTool').value)} — коснитесь места установки`}});window.addEventListener('resize',resize);if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);try{let savedProjects=JSON.parse(localStorage.getItem('ceiling-projects')||'null');if(Array.isArray(savedProjects)&&savedProjects.length){projects=savedProjects;activeProject=0;loadProject(projects[0])}else{let old=JSON.parse(localStorage.getItem('ceiling-installer')||'null');projects=[old||{projectName:'Новый заказ',customer:'',phone:'',address:'',installer:'',date:new Date().toISOString().slice(0,10),discount:'0',extra:'0',items:itemValues.map(v=>({...v})),activeItems:[],rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],activeRoom:0}];activeProject=0;loadProject(projects[0]);saveProject()}}catch(e){projects=[{projectName:'Новый заказ',date:new Date().toISOString().slice(0,10),rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],items:kinds.map(()=>({q:'0',c:'0',k:'0'}))}];loadProject(projects[0])}resize();
+}function clearAll(){if(!pts.length&&!objects.length)return;rememberDrawing();closeAttempted=false;pts=[];closed=false;diagonalMode=false;$('diagButton').classList.remove('primary');objects=[];selectedObject=-1;objectStart=null;$('deleteObject').disabled=true;diagonals=[];selectedDiagonal=-1;diagonalStart=null;$('deleteDiag').disabled=true;draw()}document.querySelectorAll('input,select').forEach(e=>{if(e.id==='step')e.addEventListener('change',changeGridStep);else if(!['projectPicker','roomPicker','q9'].includes(e.id)&&!e.id.startsWith('curtain'))e.addEventListener('input',update)});$('ceilingType').addEventListener('change',update);$('projectName').addEventListener('input',update);$('room').addEventListener('input',()=>{if(rooms[activeRoom]){rooms[activeRoom].name=$('room').value;renderRoomPicker();update()}});$('objTool').addEventListener('change',()=>{objectStart=null;if($('objTool').value){panMode=false;diagonalMode=false;diagonalStart=null;draw2D(false);$('panButton').classList.remove('primary');$('diagButton').classList.remove('primary');$('status').textContent=$('objTool').value==='curtain'?(closed?'Коснитесь стены для установки парящей шторы':'Сначала замкните контур') : ['lightLine','track'].includes($('objTool').value)?`Выбрано: ${objectName($('objTool').value)} — коснитесь начала и конца`:`Выбрано: ${objectName($('objTool').value)} — коснитесь места установки`}});window.addEventListener('resize',resize);if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);try{let savedProjects=JSON.parse(localStorage.getItem('ceiling-projects')||'null');if(Array.isArray(savedProjects)&&savedProjects.length){projects=savedProjects;activeProject=0;loadProject(projects[0])}else{let old=JSON.parse(localStorage.getItem('ceiling-installer')||'null');projects=[old||{projectName:'Новый заказ',customer:'',phone:'',address:'',installer:'',date:new Date().toISOString().slice(0,10),discount:'0',extra:'0',items:itemValues.map(v=>({...v})),activeItems:[],rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],activeRoom:0}];activeProject=0;loadProject(projects[0]);saveProject()}}catch(e){projects=[{projectName:'Новый заказ',date:new Date().toISOString().slice(0,10),rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],items:kinds.map(()=>({q:'0',c:'0',k:'0'}))}];loadProject(projects[0])}resize();
 // === Авторизация и регистрация Service Worker ===
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
