@@ -91,11 +91,12 @@ body.pdf-open{background:#edf1f7}
 .order-panel[hidden],#pricePanel[hidden]{display:none}
 #pricePanel h2{margin:0 0 6px}
 #pricePanel p{margin:0 0 12px}
-.price-entry{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3e8ef}
+.price-entry{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr)) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3e8ef}
 .price-name{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .price-name small{display:block;margin-top:3px;color:#485e77;font-weight:400}
 .price-field{display:grid;gap:3px;font-size:13px;font-weight:600}
 .price-field input{width:100%;min-width:0;font-size:16px}
+.price-remove{padding:7px 10px;color:#a33;border-color:#ead6d6;white-space:nowrap}
 @media (max-width:560px){
   .price-entry{grid-template-columns:repeat(2,minmax(0,1fr))}
   .price-name{grid-column:1/-1}
@@ -158,13 +159,17 @@ body.pdf-open{background:#edf1f7}
 </section>
 
 <script>
-const canvas=document.querySelector('#plan'),ctx=canvas.getContext('2d'),baseCell=28,$=id=>document.getElementById(id);let cell=baseCell,pts=[],closed=false,viewOffset={x:0,y:0},rooms=[],activeRoom=0,projects=[],activeProject=0,loadingProject=false;const builtInKinds=[['Полотно для обычного потолка','area','м²'],['Обычный профиль потолка','profile_normal','пог. м'],['Теневой профиль потолка','profile_shadow','пог. м'],['Парящий профиль потолка','profile_floating','пог. м'],['Монтаж','area','м²'],['Монтаж светильника','spots','шт.'],['Монтаж люстры','chandeliers','шт.'],['Обвод трубы','pipes','шт.'],['Световая линия','light_line','пог. м'],['Профиль для парящей шторы','curtain_profile','пог. м'],['Трековая система','track','пог. м'],['Полотно для теневого и парящего потолка','area','м²']];
+const canvas=document.querySelector('#plan'),ctx=canvas.getContext('2d'),baseCell=28,$=id=>document.getElementById(id);let cell=baseCell,pts=[],closed=false,viewOffset={x:0,y:0},rooms=[],activeRoom=0,projects=[],activeProject=0,loadingProject=false;const builtInKinds=[['Полотно для обычного потолка','area','м²'],['','removed_profile_normal','пог. м'],['Теневой профиль потолка','profile_shadow','пог. м'],['Парящий профиль потолка','profile_floating','пог. м'],['Монтаж','area','м²'],['Монтаж светильника','spots','шт.'],['Монтаж люстры','chandeliers','шт.'],['Обвод трубы','pipes','шт.'],['Световая линия','light_line','пог. м'],['Профиль для парящей шторы','curtain_profile','пог. м'],['Трековая система','track','пог. м'],['Полотно для теневого потолка','area','м²'],['Полотно для парящего потолка','area','м²']];
 const customUnits=['шт.','пог. м','м²','услуга'];
+const ceilingMaterials={matte:'Матовый',satin:'Сатин',glossy:'Глянцевый'};
+$('ceilingMaterial').innerHTML=Object.entries(ceilingMaterials).map(([value,label])=>`<option value="${value}">${label}</option>`).join('');
+$('ceilingMaterial').previousElementSibling.textContent='Материал полотна';
 let customWorks=[],kinds=builtInKinds;
 const normalPurchaseParts={profile:'Профиль',insert:'Вставка',fabric:'Полотно'};
-let normalCeilingPurchase={},shownMountingItems=[];
-const curtainItem=9,otherFabricItem=11;
-const ceilingPriceItems=[0,otherFabricItem,1,2,3];
+const specialPurchaseParts={profile:'Профиль',fabric:'Полотно'};
+const curtainItem=9,shadowFabricItem=11,floatingFabricItem=12,otherFabricItem=shadowFabricItem;
+let normalCeilingPurchase={},specialFabricPurchases={[shadowFabricItem]:{},[floatingFabricItem]:{}},shownMountingItems=[];
+const ceilingPriceItems=[0,shadowFabricItem,floatingFabricItem,2,3];
 const curtainTariffs={
   pk14:{name:'ПК 14',price:4000},
   pk15:{name:'ПК 15',price:3500},
@@ -228,12 +233,13 @@ let activeItems=[],itemValues=kinds.map(()=>({q:'0',c:'0',k:'0'}));function prof
   const profiles=[...new Set(rooms.map(room=>profileItem(room.ceilingType)))];
   const items=[];
   if(!profiles.length||profiles.includes(1))items.push(0);
-  if(profiles.some(profile=>profile!==1))items.push(otherFabricItem);
-  items.push(...profiles);
+  if(rooms.some(room=>room.ceilingType==='shadow'))items.push(shadowFabricItem);
+  if(rooms.some(room=>room.ceilingType==='floating'))items.push(floatingFabricItem);
+  items.push(...profiles.filter(profile=>profile!==1));
   if(rooms.some(room=>room.objects?.some(object=>object.type==='curtain')))items.push(curtainItem);
   return items;
 }
-function syncSelectedItems(){let required=requiredItems(),before=JSON.stringify(activeItems);activeItems=activeItems.filter(i=>!ceilingPriceItems.includes(i)||required.includes(i));required.forEach(i=>{if(!activeItems.includes(i))activeItems.push(i)});if(before!==JSON.stringify(activeItems))renderItems(itemValues,activeItems)}function isRequiredItem(i){return requiredItems().includes(i)}let panMode=false,diagonalMode=false,diagonalStart=null,diagonals=[],selectedDiagonal=-1,objects=[],objectStart=null,selectedObject=-1;const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),cash=n=>fmt(n)+' ₽',step=()=>Math.max(.01,+$('step').value||1);$('date').value=new Date().toISOString().slice(0,10);
+function syncSelectedItems(){let required=requiredItems(),before=JSON.stringify(activeItems);activeItems=activeItems.filter(i=>i!==1&&(!ceilingPriceItems.includes(i)||required.includes(i)));required.forEach(i=>{if(!activeItems.includes(i))activeItems.push(i)});if(before!==JSON.stringify(activeItems))renderItems(itemValues,activeItems)}function isRequiredItem(i){return requiredItems().includes(i)}let panMode=false,diagonalMode=false,diagonalStart=null,diagonals=[],selectedDiagonal=-1,objects=[],objectStart=null,selectedObject=-1;const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),cash=n=>fmt(n)+' ₽',step=()=>Math.max(.01,+$('step').value||1);$('date').value=new Date().toISOString().slice(0,10);
 function renderItems(saved,itemOrder){
   const legacy=saved&&!saved[otherFabricItem];
   itemValues=kinds.map((_,i)=>({
@@ -248,8 +254,8 @@ function renderItems(saved,itemOrder){
     itemValues[otherFabricItem].k=previous?.k??'0';
   }
   activeItems=Array.isArray(itemOrder)
-    ?itemOrder.filter((i,n,a)=>Number.isInteger(i)&&i>=0&&i<kinds.length&&a.indexOf(i)===n)
-    :kinds.map((_,i)=>i).filter(i=>(+itemValues[i].c||0)>0||(+itemValues[i].k||0)>0||(i===7&&(+itemValues[i].q||0)>0));
+    ?itemOrder.filter((i,n,a)=>i!==1&&Number.isInteger(i)&&i>=0&&i<kinds.length&&a.indexOf(i)===n)
+    :kinds.map((_,i)=>i).filter(i=>i!==1&&((+itemValues[i].c||0)>0||(+itemValues[i].k||0)>0||(i===7&&(+itemValues[i].q||0)>0)));
   $('items').innerHTML=activeItems.length?activeItems.map(i=>{
     const item=kinds[i],values=itemValues[i],curtain=i===curtainItem;
     const rateLocked=curtain&&curtainTariff!=='custom';
@@ -266,7 +272,7 @@ function renderItems(saved,itemOrder){
     itemValues[index][key]=input.value;
     update();
   }));
-  const selectable=kinds.map((_,i)=>i).filter(i=>!activeItems.includes(i)&&!ceilingPriceItems.includes(i));
+  const selectable=kinds.map((_,i)=>i).filter(i=>i!==1&&!activeItems.includes(i)&&!ceilingPriceItems.includes(i));
   const picker=$('addItemPicker');
   picker.innerHTML='<option value="">Выберите работу или материал…</option>'+
     selectable.map(i=>`<option value="${i}">${htmlText(kinds[i][0])}</option>`).join('');
@@ -297,20 +303,41 @@ function moveWorkTab(event){
 function mountingPriceItems(){
   return [...builtInMountingItems,...customWorks.map((_,i)=>builtInKinds.length+i)];
 }
-function normalPurchaseFields(){
-  return `<div class="normal-purchase">${Object.entries(normalPurchaseParts).map(([key,title])=>
-    `<label class="price-field"><span>${title} · закупка, ₽</span><input id="normalPurchase-${key}" type="number" inputmode="decimal" min="0" step="0.01" oninput="editNormalPurchase('${key}',this.value)" aria-label="${title}, закупка за м², ₽"></label>`).join('')}</div>`;
+function purchasePartsFor(index){return index===0?normalPurchaseParts:specialPurchaseParts}
+function purchaseStateFor(index){return index===0?normalCeilingPurchase:(specialFabricPurchases[index]||{} )}
+function normalPurchaseFields(index=0){
+  const prefix=index===0?'normalPurchase':`fabricPurchase-${index}`;
+  const parts=purchasePartsFor(index);
+  return `<div class="normal-purchase">${Object.entries(parts).map(([key,title])=>{
+    const label=index===shadowFabricItem&&key==='profile'?'Профиль теневой':index===floatingFabricItem&&key==='profile'?'Профиль парящего':title;
+    return `<label class="price-field"><span>${label} · закупка, ₽</span><input id="${prefix}-${key}" type="number" inputmode="decimal" min="0" step="0.01" oninput="editFabricPurchase(${index},'${key}',this.value)" aria-label="${label}, закупка за м², ₽"></label>`;
+  }).join('')}</div>`;
+}
+function sumPurchase(index,purchase){
+  const kopecks=Object.keys(normalPurchaseParts).reduce((sum,key)=>
+    sum+Math.round((Number(purchase[key])||0)*100),0);
+  itemValues[index].k=String(kopecks/100);
 }
 function sumNormalPurchase(){
-  const kopecks=Object.keys(normalPurchaseParts).reduce((sum,key)=>
-    sum+Math.round((Number(normalCeilingPurchase[key])||0)*100),0);
-  itemValues[0].k=String(kopecks/100);
+  sumPurchase(0,normalCeilingPurchase);
+}
+function sumOtherFabricPurchase(){
+  sumPurchase(shadowFabricItem,specialFabricPurchases[shadowFabricItem]||{});
+  sumPurchase(floatingFabricItem,specialFabricPurchases[floatingFabricItem]||{});
 }
 function editNormalPurchase(key,value){
   if(!Object.hasOwn(normalPurchaseParts,key))return;
   if(!Number.isFinite(Number(value))||Number(value)<0){renderMountingPrices();return}
   normalCeilingPurchase[key]=value;
   sumNormalPurchase();
+  update();
+}
+function editFabricPurchase(index,key,value){
+  const parts=purchasePartsFor(index);
+  if(!Object.hasOwn(parts,key))return;
+  if(!Number.isFinite(Number(value))||Number(value)<0){renderMountingPrices();return}
+  const state=purchaseStateFor(index);state[key]=value;
+  if(index===0)sumNormalPurchase();else sumOtherFabricPurchase();
   update();
 }
 function showMountingItem(value){
@@ -323,6 +350,14 @@ function showMountingItem(value){
   activateEstimateWork(index);
   update();
 }
+function removeMountingItem(index){
+  if(!mountingPriceItems().includes(index)||isRequiredItem(index))return;
+  shownMountingItems=shownMountingItems.filter(i=>i!==index);
+  activeItems=activeItems.filter(i=>i!==index);
+  renderItems(itemValues,activeItems);
+  renderMountingPrices();
+  update();
+}
 function renderMountingPrices(){
   const target=$('mountingPrices'),catalog=mountingPriceItems();
   const items=catalog.filter(i=>activeItems.includes(i)||shownMountingItems.includes(i));
@@ -333,10 +368,12 @@ function renderMountingPrices(){
   picker.disabled=!options.length;
   const markup=items.map(index=>{
     const [name,,unit]=kinds[index],safeName=htmlText(name);
-    const field=(key,label)=>`<label class="price-field"><span>${label}, ₽</span><input id="mountRate-${key}${index}" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${safeName} · ${label.toLowerCase()} за ${unit}, ₽" ${index===0&&key==='k'?'readonly':`oninput="editMountingPrice(${index},'${key}',this.value)"`}></label>`;
+    const specialFabric=[shadowFabricItem,floatingFabricItem].includes(index);
+    const field=(key,label)=>`<label class="price-field"><span>${label}, ₽</span><input id="mountRate-${key}${index}" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${safeName} · ${label.toLowerCase()} за ${unit}, ₽" ${[0,...[shadowFabricItem,floatingFabricItem]].includes(index)&&key==='k'?'readonly':`oninput="editMountingPrice(${index},'${key}',this.value)"`}></label>`;
     const profile=index===curtainItem
       ?`<select id="mountCurtainTariff" aria-label="Профиль парящей шторы" onchange="changeCurtainTariff(this.value,true)">${curtainTariffOptions(false)}</select>`:'';
-    return `<div class="price-entry"><div class="price-name">${safeName}<small>за ${unit}</small>${profile}</div>${field('c','Цена клиенту')}${field('k',index===0?'Закупка всего':'Закупка')}${index===0?normalPurchaseFields():''}</div>`;
+    const required=isRequiredItem(index);
+    return `<div class="price-entry"><div class="price-name">${safeName}<small>за ${unit}</small>${profile}</div>${field('c','Цена клиенту')}${field('k',[0,shadowFabricItem,floatingFabricItem].includes(index)?'Закупка всего':'Закупка')}${(index===0||specialFabric)?normalPurchaseFields(index):''}<button class="price-remove" type="button" title="${required?'Позиция обязательна для выбранного потолка':'Удалить выбранную позицию'}" ${required?'disabled':''} onclick="removeMountingItem(${index})">Убрать</button></div>`;
   }).join('');
   if(target.dataset.markup!==markup){
     target.innerHTML=markup;
@@ -347,6 +384,10 @@ function renderMountingPrices(){
   for(const key of Object.keys(normalPurchaseParts)){
     const input=$(`normalPurchase-${key}`),value=String(normalCeilingPurchase[key]??'');
     if(input&&input.value!==value)input.value=value;
+    for(const index of [shadowFabricItem,floatingFabricItem]){
+      const input=$(`fabricPurchase-${index}-${key}`),value=String(specialFabricPurchases[index]?.[key]??'');
+      if(input&&input.value!==value)input.value=value;
+    }
   }
   for(const index of items){
     for(const key of ['c','k']){
@@ -953,6 +994,13 @@ function htmlText(value){
   })[char]);
 }
 const profileNames={normal:'Обычный',shadow:'Теневой',floating:'Парящий'};
+const originalRoomState=roomState,originalApplyRoom=applyRoom,originalSnapshot=snapshot,originalLoadProject=loadProject,originalQuantities=quantities;
+roomState=function(){const room=originalRoomState();room.ceilingMaterial=$('ceilingMaterial').value||'matte';return room};
+applyRoom=function(room){originalApplyRoom(room);$('ceilingMaterial').value=ceilingMaterials[room?.ceilingMaterial]?(room.ceilingMaterial):'matte'};
+snapshot=function(){const project=originalSnapshot();project.specialFabricPurchases=JSON.parse(JSON.stringify(specialFabricPurchases));return project};
+loadProject=function(project){const legacy=project?.otherFabricPurchase||{};specialFabricPurchases=project?.specialFabricPurchases?JSON.parse(JSON.stringify(project.specialFabricPurchases)):{[shadowFabricItem]:{...legacy},[floatingFabricItem]:{}};originalLoadProject(project);sumOtherFabricPurchase();update()};
+quantities=function(){const values=originalQuantities();const floatingArea=rooms.filter(room=>room.ceilingType==='floating').reduce((sum,room)=>sum+roomGeom(room).a,0);values[floatingFabricItem]+=floatingArea;values[shadowFabricItem]-=floatingArea;return values};
+$('ceilingMaterial').addEventListener('change',update);
 const pdfLength=(a,b,scale)=>fmt(Math.hypot(b.x-a.x,b.y-a.y)*scale)+' м';
 let pdfEditorScroll=0,pdfEditorFocus=null,pdfEditorTitle='';
 
@@ -1021,7 +1069,8 @@ function pdfRoom(room){
   return `<section class="pdf-sheet pdf-room"><h2>${htmlText(room.name)}</h2>
     <dl class="pdf-metrics">${pdfDefinition('Площадь',room.closed?fmt(shape.a)+' м²':'—')}
     ${pdfDefinition('Периметр',room.closed?fmt(shape.p)+' м':'—')}
-    ${pdfDefinition('Профиль',profileNames[room.ceilingType]||profileNames.normal)}</dl>
+    ${pdfDefinition('Профиль',profileNames[room.ceilingType]||profileNames.normal)}
+    ${pdfDefinition('Полотно',ceilingMaterials[room.ceilingMaterial]||ceilingMaterials.matte)}</dl>
     ${points.length&&!room.closed?'<p class="pdf-room-note">Контур открыт. Указаны длины нанесённых сторон.</p>':''}
     ${svgPlan(room)}
     ${pdfMeasureList('Длины сторон',walls)}
@@ -1036,6 +1085,10 @@ function pdfOrderTable(type,qs){
     const price=type==='installer'?(Number(itemValues[i].k)||0):clientUnitPrice(i);
     return `<tr><td>${htmlText(estimateItemName(i))}</td>${cell('Количество',fmt(qs[i])+' '+kinds[i][2])}${production?'':cell('Цена',cash(price))+cell('Сумма',cash(qs[i]*price))}</tr>`;
   });
+  if(type==='installer'){
+    const perimeter=rooms.reduce((sum,room)=>sum+roomGeom(room).p,0);
+    if(perimeter>0)rows.unshift(`<tr><td>Профиль по периметру</td>${cell('Количество',fmt(perimeter)+' пог. м')}${cell('Цена','—')}${cell('Сумма','—')}</tr>`);
+  }
   if(!rows.length)return '<p class="pdf-room-note">Позиции с указанным количеством пока отсутствуют.</p>';
   return `<table class="pdf-table"><thead><tr><th scope="col">Позиция</th><th scope="col" class="pdf-number">Количество</th>
     ${production?'':'<th scope="col" class="pdf-number">Цена</th><th scope="col" class="pdf-number">Сумма</th>'}
