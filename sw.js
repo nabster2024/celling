@@ -1,4 +1,4 @@
-const C = 'potolok-v15';
+const C = 'potolok-v16';
 
 self.addEventListener('install', e => {
   self.skipWaiting();

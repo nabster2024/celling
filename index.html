@@ -91,13 +91,22 @@ body.pdf-open{background:#edf1f7}
 #pricePanel h2{margin:0 0 6px}
 #pricePanel p{margin:0 0 12px}
 .price-entry{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e3e8ef}
-.price-name{font-weight:600;min-width:0}
+.price-name{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .price-name small{display:block;margin-top:3px;color:#485e77;font-weight:400}
 .price-field{display:grid;gap:3px;font-size:13px;font-weight:600}
 .price-field input{width:100%;min-width:0;font-size:16px}
 @media (max-width:560px){
   .price-entry{grid-template-columns:repeat(2,minmax(0,1fr))}
   .price-name{grid-column:1/-1}
+}
+.price-name select{display:block;width:100%;margin-top:5px;font-size:16px}
+.new-work{display:grid;grid-template-columns: minmax(0,1fr) minmax(80px,110px) auto;align-items:end;gap:8px;margin-top:16px}
+.new-work label{display:grid;gap:4px;min-width:0;font-size:13px;font-weight:600}
+.new-work input,.new-work select{width:100%;min-width:0;font-size:16px}
+.new-work button{min-height:40px}
+@media (max-width:560px){
+  .new-work{grid-template-columns:minmax(0,1fr) minmax(80px,100px)}
+  .new-work button{grid-column:1/-1}
 }
 </style></head><body><section class="login-screen" id="loginScreen" aria-label="Вход в приложение"><form class="login-card" onsubmit="return signIn(event)"><h1>⌖ Потолок</h1><p>Войдите, чтобы открыть редактор чертежей и смет.</p><label for="loginName">Логин</label><input id="loginName" name="username" autocomplete="username" required><label for="loginPassword">Пароль</label><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><div class="login-error" id="loginError" role="alert"></div><button class="primary" type="submit">Войти</button><div class="login-warning">Временный вход для проверки. На публичном статическом сайте логин и пароль можно обнаружить в коде страницы; для реальной защиты понадобится серверная авторизация.</div></form></section><header><h1>⌖ Потолок — замеры и сметы</h1><button class="logout" type="button" onclick="signOut()">Выйти</button><div class="projectbar"><select id="projectPicker" onchange="switchProject(this.value)"></select><button onclick="newProject()">＋ Новый заказ</button><button onclick="deleteProject()">Удалить заказ</button></div><nav class="app-tabs" role="tablist" aria-label="Разделы заказа" onkeydown="moveWorkTab(event)">
   <button id="orderTab" type="button" role="tab" aria-selected="true" aria-controls="orderPanel" onclick="openWorkPanel('order')">Заказ</button>
@@ -122,8 +131,16 @@ body.pdf-open{background:#edf1f7}
 <div class="metrics"><div><small>Площадь</small><b id="area">0 м²</b></div><div><small>Периметр</small><b id="perimeter">0 м</b></div><div><small>Сторон</small><b id="count">0</b></div></div><div class="segments"><b>Длины линий — можно редактировать</b><div id="sides" class="sub">Нарисуйте контур и замкните его</div><h3>Диагонали</h3><div id="diagonalList" class="sub">Появятся после замыкания контура</div></div></section>
 <aside class="card estimate"><div><h2>Данные заказа</h2><div class="sub">Эти данные попадут в оба документа</div></div><div class="fields"><input id="projectName" class="wide" placeholder="Название заказа"><input id="customer" placeholder="Клиент"><input id="phone" placeholder="Телефон"><input id="address" class="wide" placeholder="Адрес монтажа"><input id="installer" placeholder="Монтажник"><input id="date" type="date"></div><div id="orderStats" class="sub"></div><h3>Позиции · количество · цена клиенту · закупка</h3><div class="itemhead"><span>Работа / материал</span><span>Кол-во</span><span>Клиент ₽</span><span>Закупка ₽</span><span></span></div><div id="items"></div><div id="curtainEstimateDetails" hidden></div><div class="additem"><select id="addItemPicker" aria-label="Выбрать позицию для добавления"></select><button type="button" onclick="addItem()">＋ Добавить</button></div><div class="fields"><input id="discount" placeholder="Скидка клиенту, ₽" type="number" min="0" value="0"><input id="extra" placeholder="Доп. расходы, ₽" type="number" min="0" value="0"></div><div class="amount"><span>Итого клиенту</span><b id="clientTotal"></b></div><div class="amount"><span>Закупка и расходы</span><b id="costTotal"></b></div><div class="profit"><span>Остаток до прочих расходов</span><b id="margin"></b></div><div class="pdfbuttons"><button class="primary" onclick="makePDF('client')">PDF для клиента</button><button onclick="makePDF('installer')">Внутренний PDF</button><button onclick="makePDF('production')">Чертёж монтажнику</button></div><p class="note">В клиентском документе будут только согласованные позиции и сумма. Внутренний документ покажет закупку и разницу. Оба PDF содержат чертёж и размеры. Проверьте цены и данные перед отправкой.</p></aside></div><section id="pricePanel" class="card" role="tabpanel" aria-labelledby="pricesTab" hidden>
   <h2>Цены на монтаж</h2>
-  <p class="sub">Расценки текущего заказа за единицу. Суммы обновляются в смете.</p>
+  <p class="sub">При редактировании цены работа добавляется в смету текущего заказа.</p>
   <div id="mountingPrices"></div>
+  <form class="new-work" onsubmit="addMountingWork(event)">
+    <label>Название работы<input id="mountWorkName" required autocomplete="off"></label>
+    <label>Единица<select id="mountWorkUnit">
+      <option value="шт.">шт.</option><option value="пог. м">пог. м</option>
+      <option value="м²">м²</option><option value="услуга">услуга</option>
+    </select></label>
+    <button class="primary" type="submit">Добавить работу</button>
+  </form>
 </section></main><section id="pdfPreview" aria-labelledby="pdfTitle" hidden>
   <div class="pdf-toolbar">
     <button id="pdfBack" type="button" onclick="closePDF()">← К заказу</button>
@@ -133,7 +150,9 @@ body.pdf-open{background:#edf1f7}
 </section>
 
 <script>
-const canvas=document.querySelector('#plan'),ctx=canvas.getContext('2d'),baseCell=28,$=id=>document.getElementById(id);let cell=baseCell,pts=[],closed=false,viewOffset={x:0,y:0},rooms=[],activeRoom=0,projects=[],activeProject=0,loadingProject=false;const kinds=[['Полотно · обычный потолок','area','м²'],['Обычный профиль потолка','profile_normal','пог. м'],['Теневой профиль потолка','profile_shadow','пог. м'],['Парящий профиль потолка','profile_floating','пог. м'],['Монтаж','area','м²'],['Монтаж светильника','spots','шт.'],['Монтаж люстры','chandeliers','шт.'],['Обвод трубы','pipes','шт.'],['Световая линия','light_line','пог. м'],['Профиль для парящей шторы','curtain_profile','пог. м'],['Трековая система','track','пог. м'],['Полотно','area','м²']];
+const canvas=document.querySelector('#plan'),ctx=canvas.getContext('2d'),baseCell=28,$=id=>document.getElementById(id);let cell=baseCell,pts=[],closed=false,viewOffset={x:0,y:0},rooms=[],activeRoom=0,projects=[],activeProject=0,loadingProject=false;const builtInKinds=[['Полотно · обычный потолок','area','м²'],['Обычный профиль потолка','profile_normal','пог. м'],['Теневой профиль потолка','profile_shadow','пог. м'],['Парящий профиль потолка','profile_floating','пог. м'],['Монтаж','area','м²'],['Монтаж светильника','spots','шт.'],['Монтаж люстры','chandeliers','шт.'],['Обвод трубы','pipes','шт.'],['Световая линия','light_line','пог. м'],['Профиль для парящей шторы','curtain_profile','пог. м'],['Трековая система','track','пог. м'],['Полотно','area','м²']];
+const customUnits=['шт.','пог. м','м²','услуга'];
+let customWorks=[],kinds=builtInKinds;
 const normalCeilingRate=1200;
 const curtainItem=9,otherFabricItem=11;
 const curtainTariffs={
@@ -141,13 +160,13 @@ const curtainTariffs={
   pk15:{name:'ПК 15',price:3500},
 };
 const defaultCurtainTariff='pk14';
-let curtainTariff=defaultCurtainTariff;
+let curtainTariff=defaultCurtainTariff,curtainRateOverrides={};
 
 function supportedCurtainTariff(tariff){
   return tariff==='custom'||Object.hasOwn(curtainTariffs,tariff);
 }
 function clientUnitPrice(index){
-  if(index===curtainItem&&curtainTariff!=='custom')return curtainTariffs[curtainTariff].price;
+  if(index===curtainItem&&curtainTariff!=='custom')return Number(curtainRateInput(curtainTariff));
   return Number(itemValues[index].c)||0;
 }
 function estimateItemName(index){
@@ -155,26 +174,44 @@ function estimateItemName(index){
   return index===curtainItem&&curtainTariff!=='custom'
     ?`${name} · ${curtainTariffs[curtainTariff].name}`:name;
 }
+function curtainRateInput(tariff){
+  return curtainRateOverrides[tariff]??curtainTariffs[tariff].price;
+}
+function curtainTariffLabel(tariff,showPrice){
+  const name=curtainTariffs[tariff].name;
+  return showPrice?`${name} · ${Number(curtainRateInput(tariff)).toLocaleString('ru-RU')} ₽/пог. м`:name;
+}
+function curtainTariffOptions(showPrice){
+  return Object.keys(curtainTariffs).map(id=>
+    `<option value="${id}" ${showPrice&&curtainTariff===id?'selected':''}>${curtainTariffLabel(id,showPrice)}</option>`).join('')+
+    `<option value="custom" ${showPrice&&curtainTariff==='custom'?'selected':''}>Своя цена</option>`;
+}
 function curtainTariffControls(){
-  const options=Object.entries(curtainTariffs).map(([id,{name,price}])=>
-    `<option value="${id}" ${curtainTariff===id?'selected':''}>${name} · ${price.toLocaleString('ru-RU')} ₽/пог. м</option>`).join('');
   return `<div class="curtain-tariff">
     <label>Профиль шторы
-      <select id="curtainTariff" onchange="changeCurtainTariff(this.value)">
-        ${options}<option value="custom" ${curtainTariff==='custom'?'selected':''}>Своя цена</option>
-      </select>
+      <select id="curtainTariff" onchange="changeCurtainTariff(this.value)">${curtainTariffOptions(true)}</select>
     </label>
     <div>Клиенту за штору <output id="curtainSubtotal" aria-live="polite"></output></div>
   </div>`;
 }
-function changeCurtainTariff(value){
-  if(!supportedCurtainTariff(value))return;
-  curtainTariff=value;
-  const price=$('c9');
+function syncCurtainTariffControls(){
+  const price=$('c9'),picker=$('curtainTariff');
   if(price){
     price.readOnly=curtainTariff!=='custom';
     price.value=price.readOnly?String(clientUnitPrice(curtainItem)):itemValues[curtainItem].c;
   }
+  if(picker){
+    for(const option of picker.options){
+      if(Object.hasOwn(curtainTariffs,option.value))option.textContent=curtainTariffLabel(option.value,true);
+    }
+    picker.value=curtainTariff;
+  }
+}
+function changeCurtainTariff(value,includeInEstimate=false){
+  if(!supportedCurtainTariff(value))return;
+  curtainTariff=value;
+  if(includeInEstimate)activateEstimateWork(curtainItem);
+  syncCurtainTariffControls();
   update();
 }
 let activeItems=[],itemValues=kinds.map(()=>({q:'0',c:'0',k:'0'}));function profileItem(type){return({normal:1,shadow:2,floating:3}[type]||1)}function requiredItems(){
@@ -208,10 +245,10 @@ function renderItems(saved,itemOrder){
     const rateLocked=curtain&&curtainTariff!=='custom';
     const reason=curtain?'На схеме есть парящие шторы':'Выбрано в настройках потолка';
     const required=isRequiredItem(i);
-    return `<div class="item"><span class="label">${item[0]}</span>
-      <input id="q${i}" type="number" min="0" step="0.01" value="${values.q}" ${curtain?'onchange="editCurtainEstimate(this.value)" inputmode="decimal"':''} title="Количество">
-      <input id="c${i}" type="number" min="0" step="0.01" value="${rateLocked?clientUnitPrice(i):values.c}" ${rateLocked?'readonly':''} title="Цена клиенту за единицу">
-      <input id="k${i}" type="number" min="0" step="0.01" value="${values.k}" title="Закупка за единицу">
+    return `<div class="item"><span class="label">${htmlText(item[0])}${item[1]==='manual'?' · '+item[2]:''}</span>
+      <input id="q${i}" type="number" min="0" step="0.01" value="${htmlText(values.q)}" ${curtain?'onchange="editCurtainEstimate(this.value)" inputmode="decimal"':''} title="Количество">
+      <input id="c${i}" type="number" min="0" step="0.01" value="${rateLocked?clientUnitPrice(i):htmlText(values.c)}" ${rateLocked?'readonly':''} title="Цена клиенту за единицу">
+      <input id="k${i}" type="number" min="0" step="0.01" value="${htmlText(values.k)}" title="Закупка за единицу">
       <button class="remove" type="button" title="${required?reason:'Убрать позицию'}" ${required?'disabled':''} onclick="removeItem(${i})">×</button></div>
       ${curtain?curtainTariffControls():''}`;
   }).join(''):'<div class="emptyitems">Позиции пока не добавлены</div>';
@@ -223,11 +260,11 @@ function renderItems(saved,itemOrder){
   const selectable=kinds.map((_,i)=>i).filter(i=>!activeItems.includes(i)&&i!==0&&i!==otherFabricItem);
   const picker=$('addItemPicker');
   picker.innerHTML='<option value="">Выберите работу или материал…</option>'+
-    selectable.map(i=>`<option value="${i}">${kinds[i][0]}</option>`).join('');
+    selectable.map(i=>`<option value="${i}">${htmlText(kinds[i][0])}</option>`).join('');
   picker.disabled=!selectable.length;
 }
 function addItem(){let i=+$('addItemPicker').value;if(!$('addItemPicker').value||activeItems.includes(i))return;activeItems.push(i);renderItems(itemValues,activeItems);update()}function removeItem(i){activeItems=activeItems.filter(x=>x!==i);renderItems(itemValues,activeItems);update()}renderItems(undefined,[]);$('date').value=new Date().toISOString().slice(0,10);
-const mountingPriceItems=[4,5,6,7,8,10];
+const builtInMountingItems=[4,5,6,7,8,curtainItem,10];
 
 function openWorkPanel(panel){
   const prices=panel==='prices';
@@ -248,33 +285,64 @@ function moveWorkTab(event){
   openWorkPanel(prices?'prices':'order');
   $(prices?'pricesTab':'orderTab').focus();
 }
+function mountingPriceItems(){
+  return [...builtInMountingItems,...customWorks.map((_,i)=>builtInKinds.length+i)];
+}
 function renderMountingPrices(){
-  const target=$('mountingPrices');
-  if(!target.dataset.ready){
-    target.innerHTML=mountingPriceItems.map(index=>{
-      const [name,,unit]=kinds[index];
-      const field=(key,label)=>`<label class="price-field"><span>${label}, ₽</span><input id="mountRate-${key}${index}" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${name} · ${label.toLowerCase()} за ${unit}, ₽" oninput="editMountingPrice(${index},'${key}',this.value)"></label>`;
-      return `<div class="price-entry"><span class="price-name">${name}<small>за ${unit}</small></span>${field('c','Цена клиенту')}${field('k','Закупка')}</div>`;
-    }).join('');
-    target.dataset.ready='true';
+  const target=$('mountingPrices'),items=mountingPriceItems();
+  const markup=items.map(index=>{
+    const [name,,unit]=kinds[index],safeName=htmlText(name);
+    const field=(key,label)=>`<label class="price-field"><span>${label}, ₽</span><input id="mountRate-${key}${index}" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${safeName} · ${label.toLowerCase()} за ${unit}, ₽" oninput="editMountingPrice(${index},'${key}',this.value)"></label>`;
+    const profile=index===curtainItem
+      ?`<select id="mountCurtainTariff" aria-label="Профиль парящей шторы" onchange="changeCurtainTariff(this.value,true)">${curtainTariffOptions(false)}</select>`:'';
+    return `<div class="price-entry"><div class="price-name">${safeName}<small>за ${unit}</small>${profile}</div>${field('c','Цена клиенту')}${field('k','Закупка')}</div>`;
+  }).join('');
+  if(target.dataset.markup!==markup){
+    target.innerHTML=markup;
+    target.dataset.markup=markup;
   }
-  for(const index of mountingPriceItems){
+  $('mountCurtainTariff').value=curtainTariff;
+  for(const index of items){
     for(const key of ['c','k']){
       const input=$(`mountRate-${key}${index}`);
-      const value=String(itemValues[index][key]);
-      if(input&&input.value!==value)input.value=value;
+      const preset=index===curtainItem&&key==='c'&&curtainTariff!=='custom';
+      const value=String(preset?curtainRateInput(curtainTariff):itemValues[index][key]);
+      if(input.value!==value)input.value=value;
     }
   }
 }
+function activateEstimateWork(index){
+  if(!activeItems.includes(index))renderItems(itemValues,[...activeItems,index]);
+}
 function editMountingPrice(index,key,value){
-  if(!mountingPriceItems.includes(index)||(key!=='c'&&key!=='k'))return;
+  if(!mountingPriceItems().includes(index)||(key!=='c'&&key!=='k'))return;
   if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){
     renderMountingPrices();
     return;
   }
-  itemValues[index][key]=value;
-  const estimateInput=$(`${key}${index}`);
-  if(estimateInput)estimateInput.value=value;
+  const preset=index===curtainItem&&key==='c'&&curtainTariff!=='custom';
+  if(preset)curtainRateOverrides[curtainTariff]=value;
+  else itemValues[index][key]=value;
+  activateEstimateWork(index);
+  if(preset)syncCurtainTariffControls();
+  else{
+    const estimateInput=$(`${key}${index}`);
+    if(estimateInput)estimateInput.value=value;
+  }
+  update();
+}
+function loadCustomWorks(works){
+  customWorks=Array.isArray(works)?works.filter(work=>
+    typeof work?.name==='string'&&work.name.trim()&&customUnits.includes(work.unit)):[];
+  kinds=[...builtInKinds,...customWorks.map(({name,unit})=>[name,'manual',unit])];
+}
+function addMountingWork(event){
+  event.preventDefault();
+  const name=$('mountWorkName').value.trim(),unit=$('mountWorkUnit').value;
+  if(!name||!customUnits.includes(unit))return;
+  loadCustomWorks([...customWorks,{name,unit}]);
+  activateEstimateWork(kinds.length-1);
+  $('mountWorkName').value='';
   update();
 }
 
@@ -734,7 +802,7 @@ function renderCurtainEstimate(curtains,blocked){
     perRoom.set(roomIndex,order);
     const label=object.mount?'Стена '+wallName(object.mount.wall,room.pts)+' · штора '+order:'Штора '+order;
     const id=`curtainQty-${roomIndex}-${index}`;
-    const name=pdfText(room.name+' · '+label);
+    const name=htmlText(room.name+' · '+label);
     const markup=`<label class="curtain-estimate-line"><span>${name}</span><input id="${id}" type="number" inputmode="decimal" min="0.01" step="0.01" onchange="changeCurtainLength(${roomIndex},${index},this.value)" aria-label="${name} · длина, м"><span>м</span></label>`;
     return {id,markup,length:curtainLength(object,Math.max(.01,+room.step||1)).toFixed(2)};
   });
@@ -769,7 +837,9 @@ function handleObjectTap(e){
   }
   selectObject(objects.length-1);
 }
-function deleteObject(){if(selectedObject<0)return;rememberDrawing();objects.splice(selectedObject,1);selectedObject=-1;$('deleteObject').disabled=true;$('status').textContent='Объект удалён';draw()}function lengthsOf(type){return objects.filter(o=>o.type===type&&o.b).reduce((sum,o)=>sum+Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y)*step(),0)}function countOf(type){return objects.filter(o=>o.type===type).length}function roomState(){const room={name:$('room').value||`Комната ${activeRoom+1}`,step:$('step').value||'1',pts:JSON.parse(JSON.stringify(pts)),closed,diagonals:JSON.parse(JSON.stringify(diagonals)),objects:JSON.parse(JSON.stringify(objects)),viewOffset:{...viewOffset},zoom:cell/baseCell,ceilingType:$('ceilingType').value||'normal'};drawingHistories.set(room,drawingHistory);return room}function applyRoom(r){drawingHistory=drawingHistories.get(r)||[];closeAttempted=false;pts=r.pts||[];closed=!!r.closed;diagonals=r.diagonals||[];objects=r.objects||[];viewOffset={...(r.viewOffset||{x:0,y:0})};cell=baseCell*clampZoom(Number(r.zoom)||1);$('room').value=r.name||`Комната ${activeRoom+1}`;$('step').value=r.step||'1';$('ceilingType').value=r.ceilingType||'normal';selectedObject=-1;selectedDiagonal=-1;diagonalStart=null;diagonalMode=false;$('diagButton').classList.remove('primary');objectStart=null;$('deleteObject').disabled=true;$('deleteDiag').disabled=true;draw()}function renderRoomPicker(){let picker=$('roomPicker');picker.innerHTML=rooms.map((r,i)=>`<option value="${i}" ${i===activeRoom?'selected':''}>${r.name||`Комната ${i+1}`}</option>`).join('')}function switchRoom(value){if(rooms[activeRoom])rooms[activeRoom]=roomState();let next=Math.max(0,Math.min(rooms.length-1,+value||0));activeRoom=next;applyRoom(rooms[activeRoom]);renderRoomPicker()}function addRoom(){rooms[activeRoom]=roomState();let n=rooms.length;rooms.push({name:`Комната ${n+1}`,step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:$('ceilingType').value});activeRoom=n;applyRoom(rooms[n]);renderRoomPicker();$('status').textContent='Новая комната: поставьте точки по контуру'}function deleteRoom(){if(rooms.length<=1){alert('В заказе должна остаться хотя бы одна комната.');return}if(!confirm(`Удалить «${$('room').value}» вместе с чертежом?`))return;rooms[activeRoom]=roomState();rooms.splice(activeRoom,1);activeRoom=Math.max(0,activeRoom-1);applyRoom(rooms[activeRoom]);renderRoomPicker()}function roomGeom(r){let p=0,a=0,ps=r.pts||[],st=Math.max(.01,+r.step||1);if(ps.length>1){let seq=r.closed?[...ps,ps[0]]:ps;for(let i=1;i<seq.length;i++)p+=Math.hypot(seq[i].x-seq[i-1].x,seq[i].y-seq[i-1].y)*st}if(r.closed)for(let i=0;i<ps.length;i++){let b=ps[(i+1)%ps.length];a+=ps[i].x*b.y-b.x*ps[i].y}return{p,a:Math.abs(a)*st*st/2}}function quantities(){let qs=Array(kinds.length).fill(0);for(let r of rooms){let g=roomGeom(r),st=Math.max(.01,+r.step||1),obs=r.objects||[];const ceilingProfile=profileItem(r.ceilingType);qs[ceilingProfile===1?0:otherFabricItem]+=g.a;qs[4]+=g.a;qs[ceilingProfile]+=g.p;qs[5]+=obs.filter(o=>o.type==='spot').length;qs[6]+=obs.filter(o=>o.type==='chandelier').length;qs[8]+=obs.filter(o=>o.type==='lightLine'&&o.b).reduce((s,o)=>s+Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y)*st,0);qs[9]+=obs.filter(o=>o.type==='curtain').reduce((s,o)=>s+curtainLength(o,st),0);qs[10]+=obs.filter(o=>o.type==='track'&&o.b).reduce((s,o)=>s+Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y)*st,0)}if(!rooms.some(room=>room.objects?.some(object=>object.type==='curtain')))qs[9]=manualCurtainLength;qs[7]=+($('q7')?.value??itemValues[7]?.q)||0;return qs}function snapshot(){if(rooms.length)rooms[activeRoom]=roomState();return{rooms,activeRoom,manualCurtainLength,curtainTariff,projectName:$('projectName').value,customer:$('customer').value,phone:$('phone').value,address:$('address').value,installer:$('installer').value,date:$('date').value,discount:$('discount').value,extra:$('extra').value,items:itemValues.map(v=>({...v})),activeItems:[...activeItems]}}function renderProjectPicker(){
+function deleteObject(){if(selectedObject<0)return;rememberDrawing();objects.splice(selectedObject,1);selectedObject=-1;$('deleteObject').disabled=true;$('status').textContent='Объект удалён';draw()}function lengthsOf(type){return objects.filter(o=>o.type===type&&o.b).reduce((sum,o)=>sum+Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y)*step(),0)}function countOf(type){return objects.filter(o=>o.type===type).length}function roomState(){const room={name:$('room').value||`Комната ${activeRoom+1}`,step:$('step').value||'1',pts:JSON.parse(JSON.stringify(pts)),closed,diagonals:JSON.parse(JSON.stringify(diagonals)),objects:JSON.parse(JSON.stringify(objects)),viewOffset:{...viewOffset},zoom:cell/baseCell,ceilingType:$('ceilingType').value||'normal'};drawingHistories.set(room,drawingHistory);return room}function applyRoom(r){drawingHistory=drawingHistories.get(r)||[];closeAttempted=false;pts=r.pts||[];closed=!!r.closed;diagonals=r.diagonals||[];objects=r.objects||[];viewOffset={...(r.viewOffset||{x:0,y:0})};cell=baseCell*clampZoom(Number(r.zoom)||1);$('room').value=r.name||`Комната ${activeRoom+1}`;$('step').value=r.step||'1';$('ceilingType').value=r.ceilingType||'normal';selectedObject=-1;selectedDiagonal=-1;diagonalStart=null;diagonalMode=false;$('diagButton').classList.remove('primary');objectStart=null;$('deleteObject').disabled=true;$('deleteDiag').disabled=true;draw()}function renderRoomPicker(){let picker=$('roomPicker');picker.innerHTML=rooms.map((r,i)=>`<option value="${i}" ${i===activeRoom?'selected':''}>${r.name||`Комната ${i+1}`}</option>`).join('')}function switchRoom(value){if(rooms[activeRoom])rooms[activeRoom]=roomState();let next=Math.max(0,Math.min(rooms.length-1,+value||0));activeRoom=next;applyRoom(rooms[activeRoom]);renderRoomPicker()}function addRoom(){rooms[activeRoom]=roomState();let n=rooms.length;rooms.push({name:`Комната ${n+1}`,step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:$('ceilingType').value});activeRoom=n;applyRoom(rooms[n]);renderRoomPicker();$('status').textContent='Новая комната: поставьте точки по контуру'}function deleteRoom(){if(rooms.length<=1){alert('В заказе должна остаться хотя бы одна комната.');return}if(!confirm(`Удалить «${$('room').value}» вместе с чертежом?`))return;rooms[activeRoom]=roomState();rooms.splice(activeRoom,1);activeRoom=Math.max(0,activeRoom-1);applyRoom(rooms[activeRoom]);renderRoomPicker()}function roomGeom(r){let p=0,a=0,ps=r.pts||[],st=Math.max(.01,+r.step||1);if(ps.length>1){let seq=r.closed?[...ps,ps[0]]:ps;for(let i=1;i<seq.length;i++)p+=Math.hypot(seq[i].x-seq[i-1].x,seq[i].y-seq[i-1].y)*st}if(r.closed)for(let i=0;i<ps.length;i++){let b=ps[(i+1)%ps.length];a+=ps[i].x*b.y-b.x*ps[i].y}return{p,a:Math.abs(a)*st*st/2}}function quantities(){let qs=Array(kinds.length).fill(0);for(let r of rooms){let g=roomGeom(r),st=Math.max(.01,+r.step||1),obs=r.objects||[];const ceilingProfile=profileItem(r.ceilingType);qs[ceilingProfile===1?0:otherFabricItem]+=g.a;qs[4]+=g.a;qs[ceilingProfile]+=g.p;qs[5]+=obs.filter(o=>o.type==='spot').length;qs[6]+=obs.filter(o=>o.type==='chandelier').length;qs[8]+=obs.filter(o=>o.type==='lightLine'&&o.b).reduce((s,o)=>s+Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y)*st,0);qs[9]+=obs.filter(o=>o.type==='curtain').reduce((s,o)=>s+curtainLength(o,st),0);qs[10]+=obs.filter(o=>o.type==='track'&&o.b).reduce((s,o)=>s+Math.hypot(o.b.x-o.a.x,o.b.y-o.a.y)*st,0)}if(!rooms.some(room=>room.objects?.some(object=>object.type==='curtain')))qs[9]=manualCurtainLength;qs[7]=+($('q7')?.value??itemValues[7]?.q)||0;
+for(let i=builtInKinds.length;i<kinds.length;i++)qs[i]=Math.max(0,Number(itemValues[i].q)||0);
+return qs}function snapshot(){if(rooms.length)rooms[activeRoom]=roomState();return{rooms,activeRoom,manualCurtainLength,curtainTariff,curtainRateOverrides:{...curtainRateOverrides},customWorks,projectName:$('projectName').value,customer:$('customer').value,phone:$('phone').value,address:$('address').value,installer:$('installer').value,date:$('date').value,discount:$('discount').value,extra:$('extra').value,items:itemValues.map(v=>({...v})),activeItems:[...activeItems]}}function renderProjectPicker(){
   const picker=$('projectPicker');
   if(!picker)return;
   const names=projects.map((project,i)=>project.projectName||`Заказ ${i+1}`);
@@ -779,6 +849,12 @@ function deleteObject(){if(selectedObject<0)return;rememberDrawing();objects.spl
   picker.value=String(activeProject);
 }
 function saveProject(){if(!projects.length)return;if(rooms.length)rooms[activeRoom]=roomState();projects[activeProject]=snapshot();localStorage.setItem('ceiling-projects',JSON.stringify(projects));renderProjectPicker()}function loadProject(p){loadingProject=true;
+loadCustomWorks(p.customWorks);
+curtainRateOverrides=Object.fromEntries(Object.keys(curtainTariffs).flatMap(id=>{
+  const value=p.curtainRateOverrides?.[id];
+  return (typeof value==='number'||typeof value==='string')&&Number.isFinite(Number(value))&&Number(value)>=0
+    ?[[id,value]]:[];
+}));
 curtainTariff=supportedCurtainTariff(p.curtainTariff)?p.curtainTariff:
   Number(p.items?.[curtainItem]?.c)>0?'custom':defaultCurtainTariff;
 manualCurtainLength=Number(p.manualCurtainLength)||0;$('projectName').value=p.projectName||'Новый заказ';$('customer').value=p.customer||'';$('phone').value=p.phone||'';$('address').value=p.address||'';$('installer').value=p.installer||'';$('date').value=p.date||new Date().toISOString().slice(0,10);$('discount').value=p.discount||0;$('extra').value=p.extra||0;renderItems(p.items,p.activeItems);rooms=Array.isArray(p.rooms)&&p.rooms.length?p.rooms:[{name:p.room||'Комната 1',step:p.step||'1',pts:p.pts||[],closed:!!p.closed,diagonals:p.diagonals||[],objects:p.objects||[],viewOffset:p.viewOffset||{x:0,y:0},ceilingType:p.ceilingType||'normal'}];activeRoom=Math.max(0,Math.min(rooms.length-1,+p.activeRoom||0));renderProjectPicker();renderRoomPicker();applyRoom(rooms[activeRoom]);loadingProject=false;update()}function switchProject(value){
@@ -787,9 +863,9 @@ manualCurtainLength=Number(p.manualCurtainLength)||0;$('projectName').value=p.pr
   saveProject();
   activeProject=next;
   loadProject(projects[next]);
-}function newProject(){saveProject();const items=itemValues.map(v=>({...v}));
+}function newProject(){saveProject();const items=itemValues.map((v,i)=>({...v,q:i>=builtInKinds.length?'0':v.q}));
 items[0].c=String(normalCeilingRate);
-let n=projects.length+1,p={projectName:`Заказ ${n}`,customer:'',phone:'',address:'',installer:'',date:new Date().toISOString().slice(0,10),discount:'0',extra:'0',items,curtainTariff:defaultCurtainTariff,activeItems:[],rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],activeRoom:0};projects.push(p);activeProject=projects.length-1;loadProject(p);saveProject()}function deleteProject(){if(projects.length<=1){alert('Оставьте в приложении хотя бы один заказ.');return}if(!confirm(`Удалить заказ «${projects[activeProject].projectName}» со всеми помещениями?`))return;projects.splice(activeProject,1);activeProject=Math.max(0,activeProject-1);loadProject(projects[activeProject]);saveProject()}function update(){if(rooms[activeRoom])rooms[activeRoom]=roomState();syncSelectedItems();
+let n=projects.length+1,p={projectName:`Заказ ${n}`,customer:'',phone:'',address:'',installer:'',date:new Date().toISOString().slice(0,10),discount:'0',extra:'0',items,curtainTariff:defaultCurtainTariff,curtainRateOverrides:{...curtainRateOverrides},customWorks,activeItems:[],rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],activeRoom:0};projects.push(p);activeProject=projects.length-1;loadProject(p);saveProject()}function deleteProject(){if(projects.length<=1){alert('Оставьте в приложении хотя бы один заказ.');return}if(!confirm(`Удалить заказ «${projects[activeProject].projectName}» со всеми помещениями?`))return;projects.splice(activeProject,1);activeProject=Math.max(0,activeProject-1);loadProject(projects[activeProject]);saveProject()}function update(){if(rooms[activeRoom])rooms[activeRoom]=roomState();syncSelectedItems();
 const issue=contourIssue(pts,closed||closeAttempted),blocked=invalidRoom(),g=issue?null:geom();
 $('undoButton').disabled=!drawingHistory.length&&(closed||!pts.length);
 renderCurtainEditor();
@@ -797,10 +873,12 @@ renderCurtainEstimate(orderCurtains(),blocked);
 if(!$("pricePanel").hidden)renderMountingPrices();
 $('contourWarning').hidden=!issue;
 $('contourWarning').textContent=issue?.message||'';
-$('area').textContent=issue?'—':fmt(g.a)+' м²';$('perimeter').textContent=issue?'—':fmt(g.p)+' м';$('count').textContent=closed?pts.length:Math.max(0,pts.length-1);$('close').disabled=pts.length<3||closed;$('diagButton').disabled=!closed||pts.length<4;$('editDiag').disabled=$('deleteDiag').disabled=!closed||!diagonals[selectedDiagonal];$('sides').innerHTML=closed?pts.map((p,i)=>{let b=pts[(i+1)%pts.length],len=Math.hypot(b.x-p.x,b.y-p.y)*step();return `<div class="seg"><b>${i+1}</b><span>Линия ${vertexName(i)}–${vertexName((i+1)%pts.length)}</span><input type="number" min=".01" step=".01" value="${len.toFixed(2)}" onchange="changeSide(${i},this.value)"></div>`}).join(''):'После замыкания здесь можно поправить длину каждой стороны';$('diagonalList').innerHTML=closed&&diagonals.length?diagonals.map((d,i)=>{let a=pts[d[0]],b=pts[d[1]],len=Math.hypot(b.x-a.x,b.y-a.y)*step();return `<div class="seg"><b>${i+1}</b><span>${vertexName(d[0])}–${vertexName(d[1])}</span><input type="number" min=".01" step=".01" value="${len.toFixed(2)}" onchange="changeDiagonal(${i},this.value)"></div>`}).join(''):'Автоматически поделим контур диагоналями после замыкания';let qs=blocked?Array(kinds.length).fill(0):quantities(),clients=[],costs=[];kinds.forEach((k,i)=>{if(i!==7){itemValues[i].q=blocked?'':qs[i].toFixed(2);let input=$(`q${i}`);if(input)input.value=itemValues[i].q}clients[i]=activeItems.includes(i)?qs[i]*clientUnitPrice(i):0;costs[i]=activeItems.includes(i)?qs[i]*(+itemValues[i].k||0):0});const curtainSubtotal=$('curtainSubtotal');if(curtainSubtotal)curtainSubtotal.textContent=blocked?'—':cash(clients[curtainItem]);if(rooms[activeRoom])rooms[activeRoom].name=$('room').value||`Комната ${activeRoom+1}`;renderRoomPicker();let sale=clients.reduce((a,b)=>a+b,0)-(+ $('discount').value||0),cost=costs.reduce((a,b)=>a+b,0)+(+ $('extra').value||0);$('orderStats').textContent=blocked?`Исправьте контур в помещении «${blocked.name}», чтобы рассчитать смету.`:`Заказ: ${rooms.length} помещений · площадь ${fmt(qs[0]+qs[otherFabricItem])} м² · периметр ${fmt(rooms.reduce((s,r)=>s+roomGeom(r).p,0))} м`;$('clientTotal').textContent=blocked?'—':cash(Math.max(0,sale));$('costTotal').textContent=blocked?'—':cash(cost);$('margin').textContent=blocked?'—':cash(sale-cost);if(!loadingProject){saveProject()} }
-const pdfText=value=>String(value??'').replace(/[&<>"']/g,char=>({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
-})[char]);
+$('area').textContent=issue?'—':fmt(g.a)+' м²';$('perimeter').textContent=issue?'—':fmt(g.p)+' м';$('count').textContent=closed?pts.length:Math.max(0,pts.length-1);$('close').disabled=pts.length<3||closed;$('diagButton').disabled=!closed||pts.length<4;$('editDiag').disabled=$('deleteDiag').disabled=!closed||!diagonals[selectedDiagonal];$('sides').innerHTML=closed?pts.map((p,i)=>{let b=pts[(i+1)%pts.length],len=Math.hypot(b.x-p.x,b.y-p.y)*step();return `<div class="seg"><b>${i+1}</b><span>Линия ${vertexName(i)}–${vertexName((i+1)%pts.length)}</span><input type="number" min=".01" step=".01" value="${len.toFixed(2)}" onchange="changeSide(${i},this.value)"></div>`}).join(''):'После замыкания здесь можно поправить длину каждой стороны';$('diagonalList').innerHTML=closed&&diagonals.length?diagonals.map((d,i)=>{let a=pts[d[0]],b=pts[d[1]],len=Math.hypot(b.x-a.x,b.y-a.y)*step();return `<div class="seg"><b>${i+1}</b><span>${vertexName(d[0])}–${vertexName(d[1])}</span><input type="number" min=".01" step=".01" value="${len.toFixed(2)}" onchange="changeDiagonal(${i},this.value)"></div>`}).join(''):'Автоматически поделим контур диагоналями после замыкания';let qs=blocked?Array(kinds.length).fill(0):quantities(),clients=[],costs=[];kinds.forEach((k,i)=>{if(i!==7&&k[1]!=='manual'){itemValues[i].q=blocked?'':qs[i].toFixed(2);let input=$(`q${i}`);if(input)input.value=itemValues[i].q}clients[i]=activeItems.includes(i)?qs[i]*clientUnitPrice(i):0;costs[i]=activeItems.includes(i)?qs[i]*(+itemValues[i].k||0):0});const curtainSubtotal=$('curtainSubtotal');if(curtainSubtotal)curtainSubtotal.textContent=blocked?'—':cash(clients[curtainItem]);if(rooms[activeRoom])rooms[activeRoom].name=$('room').value||`Комната ${activeRoom+1}`;renderRoomPicker();let sale=clients.reduce((a,b)=>a+b,0)-(+ $('discount').value||0),cost=costs.reduce((a,b)=>a+b,0)+(+ $('extra').value||0);$('orderStats').textContent=blocked?`Исправьте контур в помещении «${blocked.name}», чтобы рассчитать смету.`:`Заказ: ${rooms.length} помещений · площадь ${fmt(qs[0]+qs[otherFabricItem])} м² · периметр ${fmt(rooms.reduce((s,r)=>s+roomGeom(r).p,0))} м`;$('clientTotal').textContent=blocked?'—':cash(Math.max(0,sale));$('costTotal').textContent=blocked?'—':cash(cost);$('margin').textContent=blocked?'—':cash(sale-cost);if(!loadingProject){saveProject()} }
+function htmlText(value){
+  return String(value??'').replace(/[&<>"']/g,char=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;',
+  })[char]);
+}
 const profileNames={normal:'Обычный',shadow:'Теневой',floating:'Парящий'};
 const pdfLength=(a,b,scale)=>fmt(Math.hypot(b.x-a.x,b.y-a.y)*scale)+' м';
 let pdfEditorScroll=0,pdfEditorFocus=null,pdfEditorTitle='';
@@ -847,7 +925,7 @@ function svgPlan(room){
 }
 
 function pdfDefinition(label,value,highlight=false){
-  return `<div${highlight?' class="pdf-total"':''}><dt>${label}</dt><dd>${pdfText(value)}</dd></div>`;
+  return `<div${highlight?' class="pdf-total"':''}><dt>${label}</dt><dd>${htmlText(value)}</dd></div>`;
 }
 function pdfMeasureList(title,values){
   if(!values.length)return '';
@@ -867,7 +945,7 @@ function pdfRoom(room){
       ?` · стена ${wallName(obj.mount.wall,points)}, отступ ${fmt(obj.mount.offset)} м`:'';
     return [`№${i+1} ${objectName(obj.type)}${placement}`,obj.b?pdfLength(obj.a,obj.b,scale):'1 шт.'];
   });
-  return `<section class="pdf-sheet pdf-room"><h2>${pdfText(room.name)}</h2>
+  return `<section class="pdf-sheet pdf-room"><h2>${htmlText(room.name)}</h2>
     <dl class="pdf-metrics">${pdfDefinition('Площадь',room.closed?fmt(shape.a)+' м²':'—')}
     ${pdfDefinition('Периметр',room.closed?fmt(shape.p)+' м':'—')}
     ${pdfDefinition('Профиль',profileNames[room.ceilingType]||profileNames.normal)}</dl>
@@ -880,10 +958,10 @@ function pdfRoom(room){
 }
 function pdfOrderTable(type,qs){
   const production=type==='production';
-  const cell=(label,value)=>`<td class="pdf-number" data-label="${label}">${pdfText(value)}</td>`;
+  const cell=(label,value)=>`<td class="pdf-number" data-label="${label}">${htmlText(value)}</td>`;
   const rows=activeItems.filter(i=>qs[i]>0).map(i=>{
     const price=type==='installer'?(Number(itemValues[i].k)||0):clientUnitPrice(i);
-    return `<tr><td>${estimateItemName(i)}</td>${cell('Количество',fmt(qs[i])+' '+kinds[i][2])}${production?'':cell('Цена',cash(price))+cell('Сумма',cash(qs[i]*price))}</tr>`;
+    return `<tr><td>${htmlText(estimateItemName(i))}</td>${cell('Количество',fmt(qs[i])+' '+kinds[i][2])}${production?'':cell('Цена',cash(price))+cell('Сумма',cash(qs[i]*price))}</tr>`;
   });
   if(!rows.length)return '<p class="pdf-room-note">Позиции с указанным количеством пока отсутствуют.</p>';
   return `<table class="pdf-table"><thead><tr><th scope="col">Позиция</th><th scope="col" class="pdf-number">Количество</th>
@@ -909,7 +987,7 @@ function pdfDocument(type){
   const details=[['Клиент','customer'],['Телефон','phone'],['Адрес','address'],['Монтажник','installer']]
     .map(([label,id])=>pdfDefinition(label,$(id).value||'—')).join('');
   const summary=`<section class="pdf-sheet"><h1 id="pdfTitle">${title}</h1>
-    <p class="pdf-subtitle">${pdfText([orderName,date].filter(Boolean).join(' · '))}</p>
+    <p class="pdf-subtitle">${htmlText([orderName,date].filter(Boolean).join(' · '))}</p>
     <dl class="pdf-fields">${details}</dl>
     <dl class="pdf-metrics">${pdfDefinition('Помещения',numberOfRooms)}
       ${pdfDefinition('Площадь',fmt(qs[0]+qs[otherFabricItem])+' м²')}
@@ -1148,7 +1226,7 @@ function togglePan(){panMode=!panMode;diagonalMode=false;diagonalStart=null;draw
   }
   $('status').textContent='Последнее изменение чертежа отменено';
   draw();
-}function clearAll(){if(!pts.length&&!objects.length)return;rememberDrawing();closeAttempted=false;pts=[];closed=false;diagonalMode=false;$('diagButton').classList.remove('primary');objects=[];selectedObject=-1;objectStart=null;$('deleteObject').disabled=true;diagonals=[];selectedDiagonal=-1;diagonalStart=null;$('deleteDiag').disabled=true;draw()}document.querySelectorAll('input,select').forEach(e=>{if(e.id==='step')e.addEventListener('change',changeGridStep);else if(!['projectPicker','roomPicker','q9'].includes(e.id)&&!e.id.startsWith('curtain'))e.addEventListener('input',update)});$('ceilingType').addEventListener('change',update);$('projectName').addEventListener('input',update);$('room').addEventListener('input',()=>{if(rooms[activeRoom]){rooms[activeRoom].name=$('room').value;renderRoomPicker();update()}});$('objTool').addEventListener('change',()=>{objectStart=null;if($('objTool').value){panMode=false;diagonalMode=false;diagonalStart=null;draw2D(false);$('panButton').classList.remove('primary');$('diagButton').classList.remove('primary');$('status').textContent=$('objTool').value==='curtain'?(closed?'Коснитесь стены для установки парящей шторы':'Сначала замкните контур') : ['lightLine','track'].includes($('objTool').value)?`Выбрано: ${objectName($('objTool').value)} — коснитесь начала и конца`:`Выбрано: ${objectName($('objTool').value)} — коснитесь места установки`}});window.addEventListener('resize',resize);if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);try{let savedProjects=JSON.parse(localStorage.getItem('ceiling-projects')||'null');if(Array.isArray(savedProjects)&&savedProjects.length){projects=savedProjects;activeProject=0;loadProject(projects[0])}else{let old=JSON.parse(localStorage.getItem('ceiling-installer')||'null');projects=[old||{projectName:'Новый заказ',customer:'',phone:'',address:'',installer:'',date:new Date().toISOString().slice(0,10),discount:'0',extra:'0',items:itemValues.map(v=>({...v})),activeItems:[],rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],activeRoom:0}];activeProject=0;loadProject(projects[0]);saveProject()}}catch(e){projects=[{projectName:'Новый заказ',date:new Date().toISOString().slice(0,10),rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],items:kinds.map(()=>({q:'0',c:'0',k:'0'}))}];loadProject(projects[0])}resize();
+}function clearAll(){if(!pts.length&&!objects.length)return;rememberDrawing();closeAttempted=false;pts=[];closed=false;diagonalMode=false;$('diagButton').classList.remove('primary');objects=[];selectedObject=-1;objectStart=null;$('deleteObject').disabled=true;diagonals=[];selectedDiagonal=-1;diagonalStart=null;$('deleteDiag').disabled=true;draw()}document.querySelectorAll('input,select').forEach(e=>{if(e.id==='step')e.addEventListener('change',changeGridStep);else if(!['projectPicker','roomPicker','q9'].includes(e.id)&&!e.id.startsWith('curtain')&&!e.id.startsWith('mount'))e.addEventListener('input',update)});$('ceilingType').addEventListener('change',update);$('projectName').addEventListener('input',update);$('room').addEventListener('input',()=>{if(rooms[activeRoom]){rooms[activeRoom].name=$('room').value;renderRoomPicker();update()}});$('objTool').addEventListener('change',()=>{objectStart=null;if($('objTool').value){panMode=false;diagonalMode=false;diagonalStart=null;draw2D(false);$('panButton').classList.remove('primary');$('diagButton').classList.remove('primary');$('status').textContent=$('objTool').value==='curtain'?(closed?'Коснитесь стены для установки парящей шторы':'Сначала замкните контур') : ['lightLine','track'].includes($('objTool').value)?`Выбрано: ${objectName($('objTool').value)} — коснитесь начала и конца`:`Выбрано: ${objectName($('objTool').value)} — коснитесь места установки`}});window.addEventListener('resize',resize);if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);try{let savedProjects=JSON.parse(localStorage.getItem('ceiling-projects')||'null');if(Array.isArray(savedProjects)&&savedProjects.length){projects=savedProjects;activeProject=0;loadProject(projects[0])}else{let old=JSON.parse(localStorage.getItem('ceiling-installer')||'null');projects=[old||{projectName:'Новый заказ',customer:'',phone:'',address:'',installer:'',date:new Date().toISOString().slice(0,10),discount:'0',extra:'0',items:itemValues.map(v=>({...v})),activeItems:[],rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],activeRoom:0}];activeProject=0;loadProject(projects[0]);saveProject()}}catch(e){projects=[{projectName:'Новый заказ',date:new Date().toISOString().slice(0,10),rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],items:kinds.map(()=>({q:'0',c:'0',k:'0'}))}];loadProject(projects[0])}resize();
 // === Авторизация и регистрация Service Worker ===
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
