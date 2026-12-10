@@ -163,7 +163,11 @@ const canvas=document.querySelector('#plan'),ctx=canvas.getContext('2d'),baseCel
 const customUnits=['шт.','пог. м','м²','услуга'];
 const ceilingMaterials={matte:'Матовый',satin:'Сатин',glossy:'Глянцевый'};
 $('ceilingMaterial').innerHTML=Object.entries(ceilingMaterials).map(([value,label])=>`<option value="${value}">${label}</option>`).join('');
-$('ceilingMaterial').previousElementSibling.textContent='Материал полотна';
+const materialLabel=$('ceilingMaterial').previousElementSibling;if(materialLabel)materialLabel.textContent='Материал полотна';
+document.addEventListener('focusin',event=>{
+  const input=event.target;
+  if(input&&input.tagName==='INPUT'&&input.type==='number'&&/^0(?:[.,]0+)?$/.test(input.value))input.value='';
+});
 let customWorks=[],kinds=builtInKinds;
 const normalPurchaseParts={profile:'Профиль',insert:'Вставка',fabric:'Полотно'};
 const specialPurchaseParts={profile:'Профиль',fabric:'Полотно'};
@@ -175,7 +179,7 @@ const curtainTariffs={
   pk15:{name:'ПК 15',price:3500},
 };
 const defaultCurtainTariff='pk14';
-let curtainTariff=defaultCurtainTariff,curtainRateOverrides={};
+let curtainTariff=defaultCurtainTariff,curtainRateOverrides={},curtainPurchase={profile:'',harpoon:'',plugsQty:'0',plugsPrice:''};
 
 function supportedCurtainTariff(tariff){
   return tariff==='custom'||Object.hasOwn(curtainTariffs,tariff);
@@ -191,6 +195,26 @@ function estimateItemName(index){
 }
 function curtainRateInput(tariff){
   return curtainRateOverrides[tariff]??curtainTariffs[tariff].price;
+}
+function curtainMeters(){
+  const meters=rooms.reduce((sum,room)=>sum+(room.objects||[]).filter(object=>object.type==='curtain').reduce((s,object)=>s+curtainLength(object,Math.max(.01,+room.step||1)),0),0);
+  return meters||Math.max(0,Number(manualCurtainLength)||0);
+}
+function syncCurtainPurchase(){
+  const profile=Number(curtainPurchase.profile)||Number(itemValues[curtainItem]?.k)||0,harpoon=Number(curtainPurchase.harpoon)||0;
+  const meters=curtainMeters(),harpoonMeters=Math.ceil(meters*2),plugs=curtainTariff==='pk14'?(Number(curtainPurchase.plugsQty)||0)*(Number(curtainPurchase.plugsPrice)||0):0;
+  itemValues[curtainItem].k=String(profile+(meters>0?harpoonMeters*harpoon/meters:0)+(meters>0?plugs/meters:0));
+}
+function editCurtainPurchase(key,value){
+  if(!['profile','harpoon','plugsQty','plugsPrice'].includes(key))return;
+  if(value!==''&&(!Number.isFinite(Number(value))||Number(value)<0)){renderMountingPrices();return}
+  curtainPurchase[key]=value;
+  syncCurtainPurchase();
+  update();
+}
+function curtainPurchaseFields(){
+  const input=(key,label,type='number',unit='₽')=>`<label class="price-field"><span>${label}${unit?', '+unit:''}</span><input id="curtainPurchase-${key}" type="${type}" inputmode="decimal" min="0" step="0.01" value="${htmlText(curtainPurchase[key]??'')}" oninput="editCurtainPurchase('${key}',this.value)"></label>`;
+  return `<div class="normal-purchase curtain-purchase">${input('harpoon','Гарпун · закупка')}${curtainTariff==='pk14'?`${input('plugsQty','Заглушки · количество','number','шт.')}${input('plugsPrice','Заглушки · цена за шт.')}`:''}</div>`;
 }
 function curtainTariffLabel(tariff,showPrice){
   const name=curtainTariffs[tariff].name;
@@ -310,7 +334,8 @@ function normalPurchaseFields(index=0){
   const parts=purchasePartsFor(index);
   return `<div class="normal-purchase">${Object.entries(parts).map(([key,title])=>{
     const label=index===shadowFabricItem&&key==='profile'?'Профиль теневой':index===floatingFabricItem&&key==='profile'?'Профиль парящего':title;
-    return `<label class="price-field"><span>${label} · закупка, ₽</span><input id="${prefix}-${key}" type="number" inputmode="decimal" min="0" step="0.01" oninput="editFabricPurchase(${index},'${key}',this.value)" aria-label="${label}, закупка за м², ₽"></label>`;
+    const unit=index===0&&(key==='profile'||key==='insert')?'пог. м':'м²';
+    return `<label class="price-field"><span>${label} · закупка, ₽</span><input id="${prefix}-${key}" type="number" inputmode="decimal" min="0" step="0.01" oninput="editFabricPurchase(${index},'${key}',this.value)" aria-label="${label}, закупка за ${unit}, ₽"></label>`;
   }).join('')}</div>`;
 }
 function sumPurchase(index,purchase){
@@ -319,7 +344,13 @@ function sumPurchase(index,purchase){
   itemValues[index].k=String(kopecks/100);
 }
 function sumNormalPurchase(){
-  sumPurchase(0,normalCeilingPurchase);
+  const area=rooms.filter(room=>room.ceilingType==='normal').reduce((sum,room)=>sum+roomGeom(room).a,0);
+  const perimeter=rooms.filter(room=>room.ceilingType==='normal').reduce((sum,room)=>sum+roomGeom(room).p,0);
+  const total=perimeter*((Number(normalCeilingPurchase.profile)||0)+(Number(normalCeilingPurchase.insert)||0))+area*(Number(normalCeilingPurchase.fabric)||0);
+  itemValues[0].k=String(area>0?total/area:0);
+}
+function normalPurchaseDisplay(){
+  return String(Object.keys(normalPurchaseParts).reduce((sum,key)=>sum+(Number(normalCeilingPurchase[key])||0),0));
 }
 function sumOtherFabricPurchase(){
   sumPurchase(shadowFabricItem,specialFabricPurchases[shadowFabricItem]||{});
@@ -369,11 +400,13 @@ function renderMountingPrices(){
   const markup=items.map(index=>{
     const [name,,unit]=kinds[index],safeName=htmlText(name);
     const specialFabric=[shadowFabricItem,floatingFabricItem].includes(index);
-    const field=(key,label)=>`<label class="price-field"><span>${label}, ₽</span><input id="mountRate-${key}${index}" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${safeName} · ${label.toLowerCase()} за ${unit}, ₽" ${[0,...[shadowFabricItem,floatingFabricItem]].includes(index)&&key==='k'?'readonly':`oninput="editMountingPrice(${index},'${key}',this.value)"`}></label>`;
+    const field=(key,label)=>`<label class="price-field"><span>${label}, ₽</span><input id="mountRate-${key}${index}" type="number" inputmode="decimal" min="0" step="0.01" aria-label="${safeName} · ${label.toLowerCase()} за ${unit}, ₽" ${[0,...[shadowFabricItem,floatingFabricItem]].includes(index)&&key==='k'?'readonly':index===curtainItem&&key==='k'?`oninput="editCurtainPurchase('profile',this.value)"`:`oninput="editMountingPrice(${index},'${key}',this.value)"`}></label>`;
     const profile=index===curtainItem
       ?`<select id="mountCurtainTariff" aria-label="Профиль парящей шторы" onchange="changeCurtainTariff(this.value,true)">${curtainTariffOptions(false)}</select>`:'';
     const required=isRequiredItem(index);
-    return `<div class="price-entry"><div class="price-name">${safeName}<small>за ${unit}</small>${profile}</div>${field('c','Цена клиенту')}${field('k',[0,shadowFabricItem,floatingFabricItem].includes(index)?'Закупка всего':'Закупка')}${(index===0||specialFabric)?normalPurchaseFields(index):''}<button class="price-remove" type="button" title="${required?'Позиция обязательна для выбранного потолка':'Удалить выбранную позицию'}" ${required?'disabled':''} onclick="removeMountingItem(${index})">Убрать</button></div>`;
+    const purchase=index===curtainItem?curtainPurchaseFields():(index===0||specialFabric)?normalPurchaseFields(index):'';
+    const purchaseLabel=index===curtainItem?'Профиль · закупка':([0,shadowFabricItem,floatingFabricItem].includes(index)?'Закупка всего':'Закупка');
+    return `<div class="price-entry"><div class="price-name">${safeName}<small>за ${unit}</small>${profile}</div>${field('c','Цена клиенту')}${field('k',purchaseLabel)}${purchase}<button class="price-remove" type="button" title="${required?'Позиция обязательна для выбранного потолка':'Удалить выбранную позицию'}" ${required?'disabled':''} onclick="removeMountingItem(${index})">Убрать</button></div>`;
   }).join('');
   if(target.dataset.markup!==markup){
     target.innerHTML=markup;
@@ -393,7 +426,7 @@ function renderMountingPrices(){
     for(const key of ['c','k']){
       const input=$(`mountRate-${key}${index}`);
       const preset=index===curtainItem&&key==='c'&&curtainTariff!=='custom';
-      const value=String(preset?curtainRateInput(curtainTariff):itemValues[index][key]);
+      const value=String(index===0&&key==='k'?normalPurchaseDisplay():index===curtainItem&&key==='k'?curtainPurchase.profile:(preset?curtainRateInput(curtainTariff):itemValues[index][key]));
       if(input.value!==value)input.value=value;
     }
   }
@@ -997,9 +1030,9 @@ const profileNames={normal:'Обычный',shadow:'Теневой',floating:'П
 const originalRoomState=roomState,originalApplyRoom=applyRoom,originalSnapshot=snapshot,originalLoadProject=loadProject,originalQuantities=quantities;
 roomState=function(){const room=originalRoomState();room.ceilingMaterial=$('ceilingMaterial').value||'matte';return room};
 applyRoom=function(room){originalApplyRoom(room);$('ceilingMaterial').value=ceilingMaterials[room?.ceilingMaterial]?(room.ceilingMaterial):'matte'};
-snapshot=function(){const project=originalSnapshot();project.specialFabricPurchases=JSON.parse(JSON.stringify(specialFabricPurchases));return project};
-loadProject=function(project){const legacy=project?.otherFabricPurchase||{};specialFabricPurchases=project?.specialFabricPurchases?JSON.parse(JSON.stringify(project.specialFabricPurchases)):{[shadowFabricItem]:{...legacy},[floatingFabricItem]:{}};originalLoadProject(project);sumOtherFabricPurchase();update()};
-quantities=function(){const values=originalQuantities();const floatingArea=rooms.filter(room=>room.ceilingType==='floating').reduce((sum,room)=>sum+roomGeom(room).a,0);values[floatingFabricItem]+=floatingArea;values[shadowFabricItem]-=floatingArea;return values};
+snapshot=function(){const project=originalSnapshot();project.specialFabricPurchases=JSON.parse(JSON.stringify(specialFabricPurchases));project.curtainPurchase={...curtainPurchase};return project};
+loadProject=function(project){const legacy=project?.otherFabricPurchase||{};specialFabricPurchases=project?.specialFabricPurchases?JSON.parse(JSON.stringify(project.specialFabricPurchases)):{[shadowFabricItem]:{...legacy},[floatingFabricItem]:{}};curtainPurchase={profile:project?.curtainPurchase?.profile??project?.items?.[curtainItem]?.k??'',harpoon:project?.curtainPurchase?.harpoon??'',plugsQty:project?.curtainPurchase?.plugsQty??'0',plugsPrice:project?.curtainPurchase?.plugsPrice??''};originalLoadProject(project);sumOtherFabricPurchase();syncCurtainPurchase();update()};
+quantities=function(){const values=originalQuantities();const floatingArea=rooms.filter(room=>room.ceilingType==='floating').reduce((sum,room)=>sum+roomGeom(room).a,0);values[floatingFabricItem]+=floatingArea;values[shadowFabricItem]-=floatingArea;sumNormalPurchase();syncCurtainPurchase();return values};
 $('ceilingMaterial').addEventListener('change',update);
 const pdfLength=(a,b,scale)=>fmt(Math.hypot(b.x-a.x,b.y-a.y)*scale)+' м';
 let pdfEditorScroll=0,pdfEditorFocus=null,pdfEditorTitle='';
@@ -1081,13 +1114,29 @@ function pdfRoom(room){
 function pdfOrderTable(type,qs){
   const production=type==='production';
   const cell=(label,value)=>`<td class="pdf-number" data-label="${label}">${htmlText(value)}</td>`;
-  const rows=activeItems.filter(i=>qs[i]>0).map(i=>{
-    const price=type==='installer'?(Number(itemValues[i].k)||0):clientUnitPrice(i);
-    return `<tr><td>${htmlText(estimateItemName(i))}</td>${cell('Количество',fmt(qs[i])+' '+kinds[i][2])}${production?'':cell('Цена',cash(price))+cell('Сумма',cash(qs[i]*price))}</tr>`;
+  const rows=activeItems.filter(i=>(type==='production'||qs[i]>0)&&!(type!=='client'&&i===0)).map(i=>{
+    const price=type==='installer'&&i===curtainItem
+      ?(Number(curtainPurchase.profile)||0)
+      :type==='installer'?(Number(itemValues[i].k)||0):clientUnitPrice(i);
+    const roundCurtain=type==='installer'&&i===curtainItem&&curtainTariff==='pk14',quantity=roundCurtain?Math.ceil(qs[i]):qs[i];
+    return `<tr><td>${htmlText(estimateItemName(i))}</td>${cell('Количество',roundCurtain?quantity+' '+kinds[i][2]:fmt(quantity)+' '+kinds[i][2])}${production?'':cell('Цена',cash(price))+cell('Сумма',cash(quantity*price))}</tr>`;
   });
-  if(type==='installer'){
-    const perimeter=rooms.reduce((sum,room)=>sum+roomGeom(room).p,0);
-    if(perimeter>0)rows.unshift(`<tr><td>Профиль по периметру</td>${cell('Количество',fmt(perimeter)+' пог. м')}${cell('Цена','—')}${cell('Сумма','—')}</tr>`);
+  if(type==='installer'||type==='production'){
+    const componentRow=(name,quantity,unit,price,sum)=>type==='production'
+      ?`<tr><td>${htmlText(name)}</td>${cell('Количество',quantity+' '+unit)}</tr>`
+      :`<tr><td>${htmlText(name)}</td>${cell('Количество',quantity+' '+unit)}${cell('Цена',cash(price))}${cell('Сумма',cash(sum))}</tr>`;
+    const ordinaryRooms=rooms.filter(room=>room.ceilingType==='normal');
+    const perimeter=ordinaryRooms.reduce((sum,room)=>sum+roomGeom(room).p,0);
+    if(perimeter>0){const profileQuantity=Math.ceil(perimeter),profilePrice=Number(normalCeilingPurchase.profile)||0;rows.unshift(componentRow('Профиль по периметру',profileQuantity,'пог. м',profilePrice,profileQuantity*profilePrice))}
+    if(qs[0]>0){
+      const insertQuantity=Math.ceil(perimeter),insertPrice=Number(normalCeilingPurchase.insert)||0,fabricPrice=Number(normalCeilingPurchase.fabric)||0;
+      rows.unshift(componentRow('Вставка',insertQuantity,'пог. м',insertPrice,insertQuantity*insertPrice));
+      rows.unshift(componentRow('Полотно',fmt(qs[0]),'м²',fabricPrice,qs[0]*fabricPrice));
+    }
+    const curtainLengthTotal=qs[curtainItem]||0;
+    const harpoonMeters=Math.ceil(curtainLengthTotal*2);
+    if(harpoonMeters>0)rows.push(componentRow('Гарпун одинарный',harpoonMeters,'пог. м',Number(curtainPurchase.harpoon)||0,harpoonMeters*(Number(curtainPurchase.harpoon)||0)));
+    if(curtainTariff==='pk14'&&(Number(curtainPurchase.plugsQty)||0)>0){const plugsQty=Number(curtainPurchase.plugsQty)||0,plugsPrice=Number(curtainPurchase.plugsPrice)||0;rows.push(componentRow('Заглушки ПК‑14',fmt(plugsQty),'шт.',plugsPrice,plugsQty*plugsPrice))}
   }
   if(!rows.length)return '<p class="pdf-room-note">Позиции с указанным количеством пока отсутствуют.</p>';
   return `<table class="pdf-table"><thead><tr><th scope="col">Позиция</th><th scope="col" class="pdf-number">Количество</th>
