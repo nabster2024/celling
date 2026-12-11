@@ -265,16 +265,132 @@ let activeItems=[],itemValues=kinds.map(()=>({q:'0',c:'0',k:'0'}));function prof
 }
 function syncSelectedItems(){let required=requiredItems(),before=JSON.stringify(activeItems);activeItems=activeItems.filter(i=>i!==1&&(!ceilingPriceItems.includes(i)||required.includes(i)));required.forEach(i=>{if(!activeItems.includes(i))activeItems.push(i)});if(before!==JSON.stringify(activeItems))renderItems(itemValues,activeItems)}function isRequiredItem(i){return requiredItems().includes(i)}let panMode=false,diagonalMode=false,diagonalStart=null,diagonals=[],selectedDiagonal=-1,objects=[],objectStart=null,selectedObject=-1,selectedWall=-1;const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),cash=n=>fmt(n)+' ₽',step=()=>Math.max(.01,+$('step').value||1);$('date').value=new Date().toISOString().slice(0,10);const deleteWallButton=document.createElement('button');deleteWallButton.id='deleteWall';deleteWallButton.type='button';deleteWallButton.textContent='Удалить стену и продолжить';deleteWallButton.disabled=true;deleteWallButton.onclick=deleteSelectedWall;document.querySelector('.actions').append(deleteWallButton);
 let wallProfiles={};
+let fixedPoint=null;
 deleteWallButton.hidden=true;
 const rectangleButton=document.createElement('button');rectangleButton.type='button';rectangleButton.textContent='Построить прямоугольник';rectangleButton.onclick=showRectangleEditor;document.querySelector('.actions').append(rectangleButton);
 const rectangleStyle=document.createElement('style');rectangleStyle.textContent='#rectangleEditor{display:flex;align-items:end;gap:7px;flex-wrap:wrap;width:100%;padding:7px 0}#rectangleEditor label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#59677c;min-width:120px}#rectangleEditor input{width:100%;font-size:16px}#rectangleEditor button{white-space:nowrap}';document.head.append(rectangleStyle);
 const wallProfileButton=document.createElement('select');wallProfileButton.id='wallProfile';wallProfileButton.setAttribute('aria-label','Профиль выбранной стены');wallProfileButton.innerHTML='<option value="">Выберите профиль стены…</option><option value="normal">Обычный профиль</option><option value="shadow">Теневой профиль</option><option value="floating">Парящий профиль</option>';wallProfileButton.disabled=true;wallProfileButton.onchange=()=>{if(wallProfileButton.value)setWallProfile(wallProfileButton.value)};document.querySelector('.actions').append(wallProfileButton);
+let pointInsertMode=false,pointInsertStart=null,pointInsertEnd=null;
+const addPointsButton=document.createElement('button');addPointsButton.id='addPoints';addPointsButton.type='button';addPointsButton.textContent='Добавить точку';addPointsButton.disabled=true;addPointsButton.hidden=true;addPointsButton.onclick=togglePointInsertMode;document.querySelector('.actions').append(addPointsButton);
 function setWallProfile(type){
   if(!closed||selectedWall<0||!['normal','shadow','floating'].includes(type))return;
   rememberDrawing();
   if(type==='normal')delete wallProfiles[selectedWall];else wallProfiles[selectedWall]=type;
   wallProfileButton.value=type;
   $('status').textContent=`Профиль стены ${vertexName(selectedWall)}–${vertexName((selectedWall+1)%pts.length)} изменён`;
+  draw();
+}
+function resetPointInsertMode(){
+  pointInsertMode=false;pointInsertStart=null;pointInsertEnd=null;
+  addPointsButton.textContent='Добавить точку';
+  addPointsButton.classList.remove('primary');
+}
+function togglePointInsertMode(){
+  if(!closed||selectedWall<0||selectedWall>=pts.length)return;
+  pointInsertMode=!pointInsertMode;
+  if(pointInsertMode){
+    pointInsertStart=pts[selectedWall];
+    pointInsertEnd=pts[(selectedWall+1)%pts.length];
+    panMode=false;diagonalMode=false;diagonalStart=null;objectStart=null;$('objTool').value='';
+    $('panButton').classList.remove('primary');$('diagButton').classList.remove('primary');
+    addPointsButton.textContent='Готово';addPointsButton.classList.add('primary');
+    $('status').textContent=`Поставьте точку внутри комнаты для углубления стены ${vertexName(selectedWall)}–${vertexName((selectedWall+1)%pts.length)}.`;
+  }else{
+    resetPointInsertMode();
+    $('status').textContent='Добавление точек завершено. Перетащите новые вершины для углубления.';
+  }
+  draw();
+}
+function insertPointInsideRoom(e){
+  if(!pointInsertStart||!pointInsertEnd)return;
+  const rect=canvas.getBoundingClientRect();
+  const raw={
+    x:Math.round((e.clientX-rect.left-viewOffset.x)/cell*100)/100,
+    y:Math.round((e.clientY-rect.top-viewOffset.y)/cell*100)/100
+  };
+  if(!pointInRoom(raw,pts)){$('status').textContent='Поставьте точку внутри комнаты.';return}
+  const index=pts.indexOf(pointInsertStart);
+  if(index<0||pts[(index+1)%pts.length]!==pointInsertEnd)return;
+  const a=pts[index],b=pointInsertEnd;
+  const dx=b.x-a.x,dy=b.y-a.y,length2=dx*dx+dy*dy;
+  if(length2<1e-8)return;
+  const t=((raw.x-a.x)*dx+(raw.y-a.y)*dy)/length2;
+  const foot={x:a.x+dx*t,y:a.y+dy*t};
+  const depth={x:raw.x-foot.x,y:raw.y-foot.y};
+  if(t<=.02||t>=.98||Math.hypot(depth.x,depth.y)<.05){
+    $('status').textContent='Поставьте точку внутри комнаты, между концами выбранной стены.';
+    return;
+  }
+  // Если соседняя перпендикулярная стена достаточно длинная, строим угол от неё.
+  // Иначе делаем углубление внутри самой стены, сохраняя её концы на месте.
+  const moveStart=b===fixedPoint;
+  const adjacent=moveStart?pts[(index-1+pts.length)%pts.length]:pts[(index+2)%pts.length];
+  const moving=moveStart?a:b;
+  const adjacentDx=adjacent.x-moving.x,adjacentDy=adjacent.y-moving.y;
+  const adjacentLength2=adjacentDx*adjacentDx+adjacentDy*adjacentDy;
+  const depthAlongAdjacent=(depth.x*adjacentDx+depth.y*adjacentDy)/(adjacentLength2||1);
+  const perpendicularError=Math.abs(depth.x*dx+depth.y*dy)/Math.sqrt(length2);
+  let candidate=null,addedEdges=0;
+  if(adjacentLength2>1e-8&&depthAlongAdjacent>0&&depthAlongAdjacent<.98&&perpendicularError<1e-6&&
+     Math.abs(cross(moving,adjacent,{x:moving.x+depth.x,y:moving.y+depth.y}))<1e-6){
+    const moved={x:moving.x+depth.x,y:moving.y+depth.y};
+    const corner=pts.slice();
+    if(moveStart){
+      corner[index]=moved;
+      corner.splice(index+1,0,raw,foot);
+    }else{
+      corner[(index+1)%pts.length]=moved;
+      corner.splice(index+1,0,foot,raw);
+    }
+    if(!contourIssue(corner,true)){candidate=corner;addedEdges=2}
+  }
+  if(!candidate){
+    const length=Math.sqrt(length2),ux=dx/length,uy=dy/length;
+    for(const direction of [1,-1]){
+      const available=direction>0?(1-t)*length:t*length;
+      const width=Math.min(1,length*.25,available*.8);
+      if(width<.05)continue;
+      const foot2={x:foot.x+direction*ux*width,y:foot.y+direction*uy*width};
+      const raw2={x:raw.x+direction*ux*width,y:raw.y+direction*uy*width};
+      const middle={x:(raw.x+raw2.x)/2,y:(raw.y+raw2.y)/2};
+      if(!pointInRoom(raw2,pts)||!pointInRoom(middle,pts))continue;
+      const notch=pts.slice();
+      notch.splice(index+1,0,...(direction>0?[foot,raw,raw2,foot2]:[foot2,raw2,raw,foot]));
+      if(!contourIssue(notch,true)){candidate=notch;addedEdges=4;break}
+    }
+  }
+  if(!candidate){
+    $('status').textContent='В этом месте углубление пересекает другую стену. Поставьте точку ближе к выбранной стене.';
+    return;
+  }
+  if(objects.some(object=>object.mount?.wall===index)){
+    $('status').textContent='На выбранной стене закреплена штора. Сначала перенесите её на другую стену.';
+    return;
+  }
+  const updatedObjects=objects.map(object=>object.mount
+    ? {...object,mount:{...object.mount,wall:object.mount.wall>index?object.mount.wall+addedEdges:object.mount.wall}}
+    : object);
+  if(updatedObjects.some((object,i)=>object.type==='curtain'&&
+      curtainFitIssue(object,candidate,step())&&!curtainFitIssue(objects[i],pts,step()))){
+    $('status').textContent='Изменение стены выведет парящую штору за контур. Сначала поправьте её размеры или отступы.';
+    return;
+  }
+  const oldProfiles={...wallProfiles},newProfiles={};
+  for(let wall=0;wall<pts.length;wall++){
+    const type=oldProfiles[wall];
+    if(!type)continue;
+    const shifted=wall>index?wall+addedEdges:wall;
+    if(wall===index){for(let edge=0;edge<=addedEdges;edge++)newProfiles[shifted+edge]=type}
+    else newProfiles[shifted]=type;
+  }
+  rememberDrawing();
+  pts=candidate;wallProfiles=newProfiles;objects=updatedObjects;
+  diagonals=buildAutoDiagonals();selectedDiagonal=-1;$('deleteDiag').disabled=true;
+  resetPointInsertMode();selectedWall=-1;
+  addPointsButton.hidden=true;addPointsButton.disabled=true;
+  $('wallProfile').hidden=true;$('wallProfile').disabled=true;
+  $('deleteWall').hidden=true;$('deleteWall').disabled=true;
+  $('status').textContent='Прямоугольное углубление построено. Перетащите новые вершины для точной подгонки.';
   draw();
 }
 function showRectangleEditor(){
@@ -285,7 +401,7 @@ function createRectangle(){
   const length=Number($('rectangleLength')?.value),width=Number($('rectangleWidth')?.value);
   if(!Number.isFinite(length)||!Number.isFinite(width)||length<=0||width<=0)return;
   $('rectangleEditor')?.remove();
-  rememberDrawing();pts=[{x:0,y:0},{x:length/step(),y:0},{x:length/step(),y:width/step()},{x:0,y:width/step()}];closed=true;wallProfiles={};diagonals=buildAutoDiagonals();selectedWall=-1;draw();
+  rememberDrawing();pts=[{x:0,y:0},{x:length/step(),y:0},{x:length/step(),y:width/step()},{x:0,y:width/step()}];fixedPoint=pts[0];closed=true;wallProfiles={};diagonals=buildAutoDiagonals();selectedWall=-1;resetPointInsertMode();addPointsButton.disabled=true;addPointsButton.hidden=true;draw();
 }
  wallProfileButton.hidden=true;
 function changeWallProfile(cycle=false){
@@ -355,6 +471,7 @@ const setupPanel=document.createElement('section');setupPanel.id='setupPanel';se
 const setupBlock=document.querySelector('.ceiling-setup');if(setupBlock){setupPanel.append(setupBlock);document.querySelector('main').insertBefore(setupPanel,document.querySelector('#orderPanel'));}
 const estimatePage=document.querySelector('.estimate');if(estimatePage)setupPanel.append(estimatePage);
 const setupTab=document.createElement('button');setupTab.id='setupTab';setupTab.type='button';setupTab.role='tab';setupTab.setAttribute('aria-selected','false');setupTab.setAttribute('aria-controls','setupPanel');setupTab.tabIndex=-1;setupTab.textContent='Заказ';setupTab.onclick=()=>openWorkPanel('setup');document.querySelector('.app-tabs').insertBefore(setupTab,document.querySelector('#orderTab'));$('orderTab').textContent='Построение потолка';
+const stepInput=$('step'),stepLabel=stepInput?.previousElementSibling;if(stepInput&&stepLabel){const stepField=document.createElement('label');stepField.className='step-field';stepField.append('Шаг сетки, м',stepInput);stepLabel.replaceWith(stepField);const stepStyle=document.createElement('style');stepStyle.textContent='.room .step-field{grid-column:2;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:#778294}.room .step-field input{width:88px}';document.head.append(stepStyle)}
 function moveWorkTab(event){
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
   event.preventDefault();
@@ -538,6 +655,7 @@ objects.forEach((object,i)=>{const o=objectGeometry(object,pts,step());let a=o.a
   return {index,distance};
 }
 function editOnDrawing(e){
+  if(pointInsertMode){insertPointInsideRoom(e);return}
   const {index,distance}=nearestWall(e);
   const diagonal=diagonalAt(e,Math.min(18,distance));
   if(diagonal>=0){
@@ -552,6 +670,8 @@ function editOnDrawing(e){
   $('wallProfile').disabled=false;
   $('wallProfile').hidden=false;
   $('wallProfile').value=wallProfiles[index]||$('ceilingType').value||'normal';
+  addPointsButton.disabled=false;
+  addPointsButton.hidden=false;
   $('status').textContent=`Выбрана стена ${vertexName(index)}–${vertexName((index+1)%pts.length)}. Выберите профиль или действие.`;
 }
 function changeDiagonal(index,value){
@@ -598,6 +718,7 @@ function cross(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)}function in
 function deleteDiagonal(){if(selectedDiagonal<0)return;rememberDrawing();diagonals.splice(selectedDiagonal,1);selectedDiagonal=-1;$('deleteDiag').disabled=true;draw()}
 function deleteSelectedWall(){
   if(!closed||selectedWall<0||selectedWall>=pts.length||pts.length<=3)return;
+  resetPointInsertMode();
   rememberDrawing();
   const count=pts.length;
   const deletedWall=selectedWall;
@@ -621,7 +742,7 @@ function deleteSelectedWall(){
     return object;
   }).filter(Boolean);
   closed=false;closeAttempted=false;diagonals=[];selectedDiagonal=-1;diagonalStart=null;diagonalMode=false;
-  selectedWall=-1;$('deleteWall').disabled=true;$('deleteWall').hidden=true;$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteDiag').disabled=true;$('diagButton').classList.remove('primary');
+  selectedWall=-1;$('deleteWall').disabled=true;$('deleteWall').hidden=true;$('wallProfile').disabled=true;$('wallProfile').hidden=true;addPointsButton.disabled=true;addPointsButton.hidden=true;$('deleteDiag').disabled=true;$('diagButton').classList.remove('primary');
   $('status').textContent=`Стена ${vertexName(deletedWall)}–${vertexName((deletedWall+1)%count)} удалена. Добавляйте точки от E и коснитесь F для замыкания.`;
   draw();
 }
@@ -1270,13 +1391,17 @@ window.addEventListener('keydown',event=>{
 });
 
 function handleDrawingPress(e){
+  if(pointInsertMode){insertPointInsideRoom(e);return}
   if($('objTool').value){handleObjectTap(e);return}
   if(diagonalMode){handleDiagonalTap(e);return}
   if(panMode)return;
   const object=objectAt(e);
   if(object>=0){selectObject(object);return}
   if(closed){editOnDrawing(e);return}
-  if(pts.length>=3&&vertexAt(e,Math.min(18,cell*.55))===0){
+  const fixedIndex=fixedPoint?pts.indexOf(fixedPoint):0;
+  if(pts.length>=3&&fixedIndex>=0&&vertexAt(e,Math.min(18,cell*.55))===fixedIndex){
+    prepareClosingAtFixedPoint();
+    orthogonalizeClosingEdge();
     closeAttempted=true;
     if(!contourIssue(pts,true)){rememberDrawing();closeAttempted=false;closed=true;diagonals=buildAutoDiagonals();selectedDiagonal=-1;$('deleteDiag').disabled=true;$('status').textContent='Контур замкнут; изменения сохранены';draw();}
     else draw();
@@ -1284,8 +1409,20 @@ function handleDrawingPress(e){
   }
   const point=addObjectPoint(e);
   if(!pts.some(p=>p.x===point.x&&p.y===point.y)){
-    rememberDrawing();closeAttempted=false;pts.push(point);draw();
+    rememberDrawing();closeAttempted=false;if(!pts.length)fixedPoint=point;pts.push(point);draw();
   }
+}
+function orthogonalizeClosingEdge(){
+  if(pts.length<2)return;
+  const first=pts[0],last=pts[pts.length-1],dx=first.x-last.x,dy=first.y-last.y;
+  if(Math.abs(dx)<1e-8||Math.abs(dy)<1e-8)return;
+  // Точка A (first) неподвижна; корректируем только последнюю вершину.
+  if(Math.abs(dx)>=Math.abs(dy))last.y=first.y;else last.x=first.x;
+}
+function prepareClosingAtFixedPoint(){
+  if(!fixedPoint)return;
+  const index=pts.indexOf(fixedPoint);
+  if(index>0)pts=pts.slice(index).concat(pts.slice(0,index));
 }
 function clampZoom(zoom){return Math.max(0.35,Math.min(4,zoom))}
 // Keep undo history per room during the current session, outside stored orders.
@@ -1295,7 +1432,9 @@ function rememberDrawing(room){
   const state=room||{pts,closed,diagonals,objects};
   const history=room?(drawingHistories.get(room)||[]):drawingHistory;
   const {pts:points,closed:loop,diagonals:lines,objects:items}=state;
-  history.push(JSON.parse(JSON.stringify({pts:points,closed:loop,diagonals:lines,objects:items})));
+  history.push(JSON.parse(JSON.stringify({pts:points,closed:loop,diagonals:lines,objects:items,
+    wallProfiles:room?room.wallProfiles||{}:wallProfiles,
+    fixedPointIndex:room?0:pts.indexOf(fixedPoint)})));
   if(history.length>50)history.shift();
   if(room)drawingHistories.set(room,history);
 }
@@ -1368,6 +1507,7 @@ let pointerPress=null,touchGesture=false,pinch=null,viewChanged=false;
 const dragThreshold=7;
 
 function drawingDragVertices(e){
+  if(pointInsertMode)return [];
   if(diagonalMode||$('objTool').value)return [];
   const vertex=vertexAt(e,Math.min(15,cell*0.43));
   // Точка A (первая вершина контура) всегда остаётся неподвижной.
@@ -1376,7 +1516,7 @@ function drawingDragVertices(e){
   if(objectAt(e)>=0)return [];
   const wall=nearestWall(e);
   if(wall.distance>13)return [];
-  if(closed){selectedWall=wall.index;$('deleteWall').disabled=false;$('deleteWall').hidden=false;$('wallProfile').disabled=false;$('wallProfile').hidden=false;$('wallProfile').value=wallProfiles[wall.index]||$('ceilingType').value||'normal';}
+  if(closed){selectedWall=wall.index;$('deleteWall').disabled=false;$('deleteWall').hidden=false;$('wallProfile').disabled=false;$('wallProfile').hidden=false;$('wallProfile').value=wallProfiles[wall.index]||$('ceilingType').value||'normal';addPointsButton.disabled=false;addPointsButton.hidden=false;}
   if(closed&&diagonalAt(e,wall.distance-0.01)>=0)return [];
   return [wall.index,(wall.index+1)%pts.length].filter(index=>index!==0);
 }
@@ -1478,12 +1618,20 @@ function endDrawingPointer(e){
 
 function togglePan(){panMode=!panMode;diagonalMode=false;diagonalStart=null;draw2D(false);$('diagButton').classList.remove('primary');$('panButton').classList.toggle('primary',panMode);$('status').textContent=panMode?'Режим перемещения: перетаскивайте чертёж по полю':'Касайтесь стороны для изменения длины';}function closeShape(){if(closed||pts.length<3)return;closeAttempted=true;if(contourIssue(pts,true)){draw();return}rememberDrawing();closeAttempted=false;closed=true;diagonals=buildAutoDiagonals();selectedDiagonal=-1;$('deleteDiag').disabled=true;$('status').textContent=diagonals.length?`Контур разбит на треугольники: добавлено диагоналей ${diagonals.length}`:'Контур замкнут; дополнительных диагоналей не требуется';draw()}function undo(){
   const previous=drawingHistory.pop();
-  if(previous){({pts,closed,diagonals,objects}=previous)}
+  if(previous){
+    ({pts,closed,diagonals,objects}=previous);
+    if(previous.wallProfiles)wallProfiles={...previous.wallProfiles};
+    fixedPoint=pts[previous.fixedPointIndex>=0?previous.fixedPointIndex:0]||null;
+  }
   else if(!closed&&pts.length){pts.pop()}
   else return;
   closeAttempted=false;
   diagonalStart=objectStart=null;
   selectedDiagonal=selectedObject=-1;
+  resetPointInsertMode();selectedWall=-1;
+  addPointsButton.hidden=true;addPointsButton.disabled=true;
+  $('wallProfile').hidden=true;$('wallProfile').disabled=true;
+  $('deleteWall').hidden=true;$('deleteWall').disabled=true;
   $('deleteObject').disabled=true;
   if(!closed){
     diagonalMode=false;
@@ -1510,9 +1658,11 @@ quantities=function(){const qs=quantitiesWithWallProfiles();reconcileWallProfile
 const roomStateWithWallProfiles=roomState;
 roomState=function(){const room=roomStateWithWallProfiles();room.wallProfiles={...wallProfiles};return room};
 const applyRoomWithWallProfiles=applyRoom;
-applyRoom=function(room){wallProfiles={...(room.wallProfiles||{})};applyRoomWithWallProfiles(room);$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteWall').disabled=true;$('deleteWall').hidden=true};
+applyRoom=function(room){wallProfiles={...(room.wallProfiles||{})};fixedPoint=(room.pts&&room.pts[0])||null;resetPointInsertMode();applyRoomWithWallProfiles(room);$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteWall').disabled=true;$('deleteWall').hidden=true;addPointsButton.disabled=true;addPointsButton.hidden=true};
 const clearAllOriginal=clearAll;
-clearAll=function(){clearAllOriginal();$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteWall').disabled=true;$('deleteWall').hidden=true;$('rectangleEditor')?.remove()};
+clearAll=function(){clearAllOriginal();fixedPoint=null;resetPointInsertMode();$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteWall').disabled=true;$('deleteWall').hidden=true;addPointsButton.disabled=true;addPointsButton.hidden=true;$('rectangleEditor')?.remove()};
+const closeShapeOriginal=closeShape;
+closeShape=function(){prepareClosingAtFixedPoint();orthogonalizeClosingEdge();closeShapeOriginal()};
 // === Авторизация и регистрация Service Worker ===
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
@@ -1546,4 +1696,3 @@ function signOut(){
 }
 if(demoAuthSaved()){document.body.classList.add('authenticated');$('loginScreen').hidden=true;resize()}
 </script></body></html>
-
