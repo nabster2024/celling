@@ -127,7 +127,7 @@ body.pdf-open{background:#edf1f7}
 .password-field button{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:1;width:42px;height:42px;min-height:42px;margin:0;padding:0;border:0;border-radius:7px;background:transparent;font-size:22px;line-height:1;display:grid;place-items:center}
 .password-field button .eye-closed{display:inline}.password-field button .eye-open{display:none}
 .password-field button[aria-pressed="true"] .eye-closed{display:none}.password-field button[aria-pressed="true"] .eye-open{display:inline}
-.password-field button:hover{background:#edf3fc}
+.password-field button:hover{background:transparent;box-shadow:none;border-color:transparent}
 .canvas-header button{width:48px;height:48px;padding:0;font-size:30px;line-height:1}
 .canvas-header button:hover{background:#edf3fc}
 .drawing-settings label[for="gridStepInput"]>span{display:none}
@@ -147,6 +147,38 @@ body.pdf-open{background:#edf1f7}
 .drawing-settings label{display:grid;gap:5px;font-size:13px;font-weight:600;min-width:0}
 .drawing-settings input,.drawing-settings select{width:100%;min-width:0;font-size:16px}
 @media(max-width:440px){.drawing-settings{grid-template-columns:1fr}}
+/* Layout adapts to narrow phones, tablets and wide screens. */
+html,body{max-width:100%;overflow-x:hidden}
+header,main,.card,.projectbar,.app-tabs,.actions,.fields,.metrics{min-width:0}
+button,select,input{max-width:100%}
+.projectbar select{min-width:0}
+.app-tabs{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.app-tabs button{flex:0 0 auto}
+.wall-actions,.curtain-fields,.pdfbuttons,.fields{min-width:0}
+.wall-actions button{max-width:100%;overflow-wrap:anywhere}
+.login-screen{overflow-y:auto;align-items:safe center}
+@media(max-width:720px){
+  header{position:relative;padding:10px;gap:8px}
+  .projectbar{display:grid;grid-template-columns:minmax(0,1fr) auto;overflow:visible}
+  .projectbar select{width:100%;max-width:none;min-width:0;grid-column:1/-1}
+  .projectbar button{min-height:40px;white-space:normal}
+  .app-tabs{padding-bottom:3px}
+  .app-tabs button{min-height:42px;font-size:14px}
+  .order-panel{display:flex;flex-direction:column}
+  .fields input,.fields select,.room input,.room select{font-size:16px;min-width:0}
+  canvas{height:clamp(240px,45vh,500px)}
+  .metrics{flex-wrap:wrap}.metrics div{min-width:85px}
+}
+@media(max-width:380px){
+  header h1{font-size:16px}
+  main{padding:6px}.card{padding:10px}
+  .fields,.curtain-fields,.pdfbuttons{grid-template-columns:1fr}
+  .fields .wide{grid-column:auto}
+  .itemhead,.item{grid-template-columns:minmax(0,1fr) 52px 65px 28px}
+  .item .label{overflow-wrap:anywhere}
+  .actions select{flex-basis:100%}
+}
+@media(min-width:1000px){main{max-width:1200px}.order-panel{grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr)}canvas{height:clamp(350px,48vh,650px)}}
 </style></head><body><section class="login-screen" id="loginScreen" aria-label="Вход в приложение"><form class="login-card" onsubmit="return signIn(event)"><h1>⌖ Потолок</h1><p>Войдите, чтобы открыть редактор чертежей и смет.</p><label for="loginName">Логин</label><input id="loginName" name="username" autocomplete="username" required><label for="loginPassword">Пароль</label><div class="password-field"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button id="togglePassword" type="button" aria-label="Показать пароль" aria-pressed="false" onclick="togglePasswordVisibility()"><span class="eye-closed" aria-hidden="true">👁</span><span class="eye-open" aria-hidden="true">👁</span></button></div><div class="login-error" id="loginError" role="alert"></div><button class="primary" type="submit">Войти</button><div class="login-warning">Временный вход для проверки. На публичном статическом сайте логин и пароль можно обнаружить в коде страницы; для реальной защиты понадобится серверная авторизация.</div></form></section><script>try{if(localStorage.getItem('ceiling-demo-auth')==='1'||sessionStorage.getItem('ceiling-demo-auth')==='1'||localStorage.getItem('ceiling-authenticated')==='true'){document.body.classList.add('authenticated');document.getElementById('loginScreen').hidden=true;localStorage.setItem('ceiling-demo-auth','1')}}catch(e){}</script><header><h1>⌖ Потолок — замеры и сметы</h1><button class="logout" type="button" onclick="signOut()">Выйти</button><div class="projectbar"><select id="projectPicker" onchange="switchProject(this.value)"></select><button onclick="newProject()">＋ Новый заказ</button><button onclick="deleteProject()">Удалить заказ</button></div><nav class="app-tabs" role="tablist" aria-label="Разделы заказа" onkeydown="moveWorkTab(event)">
   <button id="orderTab" type="button" role="tab" aria-selected="true" aria-controls="orderPanel" onclick="openWorkPanel('order')">Заказ</button>
   <button id="pricesTab" type="button" role="tab" aria-selected="false" aria-controls="pricePanel" tabindex="-1" onclick="openWorkPanel('prices')">Цены на монтаж</button>
