@@ -213,7 +213,7 @@ function editCurtainPurchase(key,value){
   update();
 }
 function curtainPurchaseFields(){
-  const input=(key,label,type='number',unit='₽')=>`<label class="price-field"><span>${label}${unit?', '+unit:''}</span><input id="curtainPurchase-${key}" type="${type}" inputmode="decimal" min="0" step="0.01" value="${htmlText(curtainPurchase[key]??'')}" oninput="editCurtainPurchase('${key}',this.value)"></label>`;
+  const input=(key,label,type='number',unit='₽')=>`<label class="price-field"><span>${label}${unit?', '+unit:''}</span><input id="curtainPurchase-${key}" type="${type}" inputmode="decimal" min="0" step="0.01" value="${htmlText(curtainPurchase[key]??'')}" onchange="editCurtainPurchase('${key}',this.value)"></label>`;
   return `<div class="normal-purchase curtain-purchase">${input('harpoon','Гарпун · закупка')}${curtainTariff==='pk14'?`${input('plugsQty','Заглушки · количество','number','шт.')}${input('plugsPrice','Заглушки · цена за шт.')}`:''}</div>`;
 }
 function curtainTariffLabel(tariff,showPrice){
@@ -254,7 +254,7 @@ function changeCurtainTariff(value,includeInEstimate=false){
   update();
 }
 let activeItems=[],itemValues=kinds.map(()=>({q:'0',c:'0',k:'0'}));function profileItem(type){return({normal:1,shadow:2,floating:3}[type]||1)}function requiredItems(){
-  const profiles=[...new Set(rooms.map(room=>profileItem(room.ceilingType)))];
+  const profiles=[...new Set(rooms.flatMap(room=>{const values=[profileItem(room.ceilingType)];Object.values(room.wallProfiles||{}).forEach(type=>values.push(profileItem(type)));return values}))];
   const items=[];
   if(!profiles.length||profiles.includes(1))items.push(0);
   if(rooms.some(room=>room.ceilingType==='shadow'))items.push(shadowFabricItem);
@@ -263,7 +263,37 @@ let activeItems=[],itemValues=kinds.map(()=>({q:'0',c:'0',k:'0'}));function prof
   if(rooms.some(room=>room.objects?.some(object=>object.type==='curtain')))items.push(curtainItem);
   return items;
 }
-function syncSelectedItems(){let required=requiredItems(),before=JSON.stringify(activeItems);activeItems=activeItems.filter(i=>i!==1&&(!ceilingPriceItems.includes(i)||required.includes(i)));required.forEach(i=>{if(!activeItems.includes(i))activeItems.push(i)});if(before!==JSON.stringify(activeItems))renderItems(itemValues,activeItems)}function isRequiredItem(i){return requiredItems().includes(i)}let panMode=false,diagonalMode=false,diagonalStart=null,diagonals=[],selectedDiagonal=-1,objects=[],objectStart=null,selectedObject=-1;const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),cash=n=>fmt(n)+' ₽',step=()=>Math.max(.01,+$('step').value||1);$('date').value=new Date().toISOString().slice(0,10);
+function syncSelectedItems(){let required=requiredItems(),before=JSON.stringify(activeItems);activeItems=activeItems.filter(i=>i!==1&&(!ceilingPriceItems.includes(i)||required.includes(i)));required.forEach(i=>{if(!activeItems.includes(i))activeItems.push(i)});if(before!==JSON.stringify(activeItems))renderItems(itemValues,activeItems)}function isRequiredItem(i){return requiredItems().includes(i)}let panMode=false,diagonalMode=false,diagonalStart=null,diagonals=[],selectedDiagonal=-1,objects=[],objectStart=null,selectedObject=-1,selectedWall=-1;const fmt=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}),cash=n=>fmt(n)+' ₽',step=()=>Math.max(.01,+$('step').value||1);$('date').value=new Date().toISOString().slice(0,10);const deleteWallButton=document.createElement('button');deleteWallButton.id='deleteWall';deleteWallButton.type='button';deleteWallButton.textContent='Удалить стену и продолжить';deleteWallButton.disabled=true;deleteWallButton.onclick=deleteSelectedWall;document.querySelector('.actions').append(deleteWallButton);
+let wallProfiles={};
+deleteWallButton.hidden=true;
+const rectangleButton=document.createElement('button');rectangleButton.type='button';rectangleButton.textContent='Построить прямоугольник';rectangleButton.onclick=showRectangleEditor;document.querySelector('.actions').append(rectangleButton);
+const rectangleStyle=document.createElement('style');rectangleStyle.textContent='#rectangleEditor{display:flex;align-items:end;gap:7px;flex-wrap:wrap;width:100%;padding:7px 0}#rectangleEditor label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#59677c;min-width:120px}#rectangleEditor input{width:100%;font-size:16px}#rectangleEditor button{white-space:nowrap}';document.head.append(rectangleStyle);
+const wallProfileButton=document.createElement('select');wallProfileButton.id='wallProfile';wallProfileButton.setAttribute('aria-label','Профиль выбранной стены');wallProfileButton.innerHTML='<option value="">Выберите профиль стены…</option><option value="normal">Обычный профиль</option><option value="shadow">Теневой профиль</option><option value="floating">Парящий профиль</option>';wallProfileButton.disabled=true;wallProfileButton.onchange=()=>{if(wallProfileButton.value)setWallProfile(wallProfileButton.value)};document.querySelector('.actions').append(wallProfileButton);
+function setWallProfile(type){
+  if(!closed||selectedWall<0||!['normal','shadow','floating'].includes(type))return;
+  rememberDrawing();
+  if(type==='normal')delete wallProfiles[selectedWall];else wallProfiles[selectedWall]=type;
+  wallProfileButton.value=type;
+  $('status').textContent=`Профиль стены ${vertexName(selectedWall)}–${vertexName((selectedWall+1)%pts.length)} изменён`;
+  draw();
+}
+function showRectangleEditor(){
+  if($('rectangleEditor'))return $('rectangleEditor').querySelector('input')?.focus();
+  const editor=document.createElement('span');editor.id='rectangleEditor';editor.innerHTML='<label>Длина, м <input id="rectangleLength" type="number" min="0.01" step="0.01" value="0"></label><label>Ширина, м <input id="rectangleWidth" type="number" min="0.01" step="0.01" value="0"></label><button type="button" class="primary" id="rectangleApply">Создать</button><button type="button" id="rectangleCancel">Отмена</button>';document.querySelector('.actions').append(editor);$('rectangleApply').onclick=createRectangle;$('rectangleCancel').onclick=()=>editor.remove();$('rectangleLength').focus();
+}
+function createRectangle(){
+  const length=Number($('rectangleLength')?.value),width=Number($('rectangleWidth')?.value);
+  if(!Number.isFinite(length)||!Number.isFinite(width)||length<=0||width<=0)return;
+  $('rectangleEditor')?.remove();
+  rememberDrawing();pts=[{x:0,y:0},{x:length/step(),y:0},{x:length/step(),y:width/step()},{x:0,y:width/step()}];closed=true;wallProfiles={};diagonals=buildAutoDiagonals();selectedWall=-1;draw();
+}
+ wallProfileButton.hidden=true;
+function changeWallProfile(cycle=false){
+  if(!closed||selectedWall<0)return;
+  const current=wallProfiles[selectedWall]||$('ceilingType').value||'normal';
+  if(cycle)return;
+  wallProfileButton.value=current;wallProfileButton.focus();
+}
 function renderItems(saved,itemOrder){
   const legacy=saved&&!saved[otherFabricItem];
   itemValues=kinds.map((_,i)=>({
@@ -307,22 +337,29 @@ const builtInMountingItems=[...ceilingPriceItems,4,5,6,7,8,curtainItem,10];
 
 function openWorkPanel(panel){
   const prices=panel==='prices';
-  $('orderPanel').hidden=prices;
+  const setup=panel==='setup';
+  $('orderPanel').hidden=prices||setup;
   $('pricePanel').hidden=!prices;
-  $('orderTab').setAttribute('aria-selected',String(!prices));
-  $('orderTab').tabIndex=prices?-1:0;
+  $('setupPanel').hidden=!setup;
+  $('orderTab').setAttribute('aria-selected',String(!prices&&!setup));
+  $('orderTab').tabIndex=prices||setup?-1:0;
+  $('setupTab').setAttribute('aria-selected',String(setup));
+  $('setupTab').tabIndex=setup?0:-1;
   $('pricesTab').setAttribute('aria-selected',String(prices));
   $('pricesTab').tabIndex=prices?0:-1;
   if(prices)renderMountingPrices();
-  else resize();
+  else if(!setup)resize();
   window.scrollTo(0,0);
 }
+const setupPanel=document.createElement('section');setupPanel.id='setupPanel';setupPanel.className='card';setupPanel.setAttribute('role','tabpanel');setupPanel.hidden=true;setupPanel.innerHTML='<h2>Настройка потолка</h2><p class="sub">Выберите материал полотна и профиль для нового заказа.</p>';
+const setupBlock=document.querySelector('.ceiling-setup');if(setupBlock){setupPanel.append(setupBlock);document.querySelector('main').insertBefore(setupPanel,document.querySelector('#orderPanel'));}
+const estimatePage=document.querySelector('.estimate');if(estimatePage)setupPanel.append(estimatePage);
+const setupTab=document.createElement('button');setupTab.id='setupTab';setupTab.type='button';setupTab.role='tab';setupTab.setAttribute('aria-selected','false');setupTab.setAttribute('aria-controls','setupPanel');setupTab.tabIndex=-1;setupTab.textContent='Заказ';setupTab.onclick=()=>openWorkPanel('setup');document.querySelector('.app-tabs').insertBefore(setupTab,document.querySelector('#orderTab'));$('orderTab').textContent='Построение потолка';
 function moveWorkTab(event){
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
   event.preventDefault();
-  const prices=event.key==='End'||(event.key!=='Home'&&event.target.id==='orderTab');
-  openWorkPanel(prices?'prices':'order');
-  $(prices?'pricesTab':'orderTab').focus();
+  const tabs=['setupTab','orderTab','pricesTab'],current=tabs.indexOf(event.target.id),next=event.key==='Home'?0:event.key==='End'?tabs.length-1:Math.max(0,Math.min(tabs.length-1,current+(event.key==='ArrowRight'?1:-1)));
+  const panel=tabs[next]==='setupTab'?'setup':tabs[next]==='pricesTab'?'prices':'order';openWorkPanel(panel);$(tabs[next]).focus();
 }
 function mountingPriceItems(){
   return [...builtInMountingItems,...customWorks.map((_,i)=>builtInKinds.length+i)];
@@ -509,11 +546,13 @@ function editOnDrawing(e){
     return;
   }
   if(index<0||distance>24)return;
-  const next=(index+1)%pts.length;
-  const a=pts[index],b=pts[next];
-  const current=Math.hypot(b.x-a.x,b.y-a.y)*step();
-  const answer=prompt(`Длина стороны ${vertexName(index)}–${vertexName(next)}, м`,current.toFixed(2));
-  if(answer!==null)changeSide(index,answer.replace(',','.'));
+  selectedWall=index;
+  $('deleteWall').disabled=false;
+  $('deleteWall').hidden=false;
+  $('wallProfile').disabled=false;
+  $('wallProfile').hidden=false;
+  $('wallProfile').value=wallProfiles[index]||$('ceilingType').value||'normal';
+  $('status').textContent=`Выбрана стена ${vertexName(index)}–${vertexName((index+1)%pts.length)}. Выберите профиль или действие.`;
 }
 function changeDiagonal(index,value){
   const pair=diagonals[index];
@@ -556,7 +595,37 @@ function cross(a,b,c){return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)}function in
   $('status').textContent=diagonalMode?'Коснитесь двух вершин, между которыми нужна диагональ':'Режим добавления диагоналей выключен';
   draw();
 }
-function deleteDiagonal(){if(selectedDiagonal<0)return;rememberDrawing();diagonals.splice(selectedDiagonal,1);selectedDiagonal=-1;$('deleteDiag').disabled=true;draw()}function selectDiagonal(index){
+function deleteDiagonal(){if(selectedDiagonal<0)return;rememberDrawing();diagonals.splice(selectedDiagonal,1);selectedDiagonal=-1;$('deleteDiag').disabled=true;draw()}
+function deleteSelectedWall(){
+  if(!closed||selectedWall<0||selectedWall>=pts.length||pts.length<=3)return;
+  rememberDrawing();
+  const count=pts.length;
+  const deletedWall=selectedWall;
+  const start=(deletedWall+1)%count;
+  // Сохраняем обе вершины удалённой стены: открываем контур от F через
+  // существующие стены до E. Новые точки можно добавлять после E,
+  // а касание F снова замкнёт контур.
+  pts=pts.slice(start).concat(pts.slice(0,start));
+  const remappedProfiles={};
+  Object.entries(wallProfiles).forEach(([key,type])=>{
+    const wall=Number(key);
+    if(wall===deletedWall)return;
+    remappedProfiles[(wall-start+count)%count]=type;
+  });
+  wallProfiles=remappedProfiles;
+  objects=objects.map(object=>{
+    if(!object.mount)return object;
+    const wall=Number(object.mount.wall);
+    if(wall===deletedWall)return null;
+    object.mount.wall=(wall-start+count)%count;
+    return object;
+  }).filter(Boolean);
+  closed=false;closeAttempted=false;diagonals=[];selectedDiagonal=-1;diagonalStart=null;diagonalMode=false;
+  selectedWall=-1;$('deleteWall').disabled=true;$('deleteWall').hidden=true;$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteDiag').disabled=true;$('diagButton').classList.remove('primary');
+  $('status').textContent=`Стена ${vertexName(deletedWall)}–${vertexName((deletedWall+1)%count)} удалена. Добавляйте точки от E и коснитесь F для замыкания.`;
+  draw();
+}
+function selectDiagonal(index){
   selectedDiagonal=index;
   const [a,b]=diagonals[index];
   $('status').textContent=`Выбрана диагональ ${vertexName(a)}–${vertexName(b)}`;
@@ -1174,6 +1243,7 @@ function pdfDocument(type){
 }
 function makePDF(type){
   if(rooms[activeRoom])rooms[activeRoom]=roomState();
+  syncSelectedItems();
   const blocked=invalidRoom();
   if(blocked){alert(`Исправьте контур в помещении «${blocked.name}» перед печатью.`);return}
   const doc=pdfDocument(type);
@@ -1206,6 +1276,12 @@ function handleDrawingPress(e){
   const object=objectAt(e);
   if(object>=0){selectObject(object);return}
   if(closed){editOnDrawing(e);return}
+  if(pts.length>=3&&vertexAt(e,Math.min(18,cell*.55))===0){
+    closeAttempted=true;
+    if(!contourIssue(pts,true)){rememberDrawing();closeAttempted=false;closed=true;diagonals=buildAutoDiagonals();selectedDiagonal=-1;$('deleteDiag').disabled=true;$('status').textContent='Контур замкнут; изменения сохранены';draw();}
+    else draw();
+    return;
+  }
   const point=addObjectPoint(e);
   if(!pts.some(p=>p.x===point.x&&p.y===point.y)){
     rememberDrawing();closeAttempted=false;pts.push(point);draw();
@@ -1258,7 +1334,18 @@ function contourIssue(points,loop){
   }
   return null;
 }
+function drawWallProfiles(){
+  if(!closed||!pts.length)return;
+  ctx.save();
+  for(let i=0;i<pts.length;i++){
+    const a=pts[i],b=pts[(i+1)%pts.length],type=wallProfiles[i]||$('ceilingType').value||'normal';
+    ctx.beginPath();ctx.moveTo(a.x*cell+viewOffset.x,a.y*cell+viewOffset.y);ctx.lineTo(b.x*cell+viewOffset.x,b.y*cell+viewOffset.y);
+    ctx.strokeStyle=type==='floating'?'#9b59b6':type==='shadow'?'#e26f28':'#244d8d';ctx.lineWidth=4;ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawContourIssues(points){
+  drawWallProfiles();
   const issue=contourIssue(points,closed||closeAttempted);
   if(!issue)return;
   ctx.save();
@@ -1283,12 +1370,15 @@ const dragThreshold=7;
 function drawingDragVertices(e){
   if(diagonalMode||$('objTool').value)return [];
   const vertex=vertexAt(e,Math.min(15,cell*0.43));
+  // Точка A (первая вершина контура) всегда остаётся неподвижной.
+  if(vertex===0)return [];
   if(vertex>=0)return [vertex];
   if(objectAt(e)>=0)return [];
   const wall=nearestWall(e);
   if(wall.distance>13)return [];
+  if(closed){selectedWall=wall.index;$('deleteWall').disabled=false;$('deleteWall').hidden=false;$('wallProfile').disabled=false;$('wallProfile').hidden=false;$('wallProfile').value=wallProfiles[wall.index]||$('ceilingType').value||'normal';}
   if(closed&&diagonalAt(e,wall.distance-0.01)>=0)return [];
-  return [wall.index,(wall.index+1)%pts.length];
+  return [wall.index,(wall.index+1)%pts.length].filter(index=>index!==0);
 }
 function pinchFrame(){
   const [a,b]=touchPointers.values();
@@ -1402,6 +1492,27 @@ function togglePan(){panMode=!panMode;diagonalMode=false;diagonalStart=null;draw
   $('status').textContent='Последнее изменение чертежа отменено';
   draw();
 }function clearAll(){if(!pts.length&&!objects.length)return;rememberDrawing();closeAttempted=false;pts=[];closed=false;diagonalMode=false;$('diagButton').classList.remove('primary');objects=[];selectedObject=-1;objectStart=null;$('deleteObject').disabled=true;diagonals=[];selectedDiagonal=-1;diagonalStart=null;$('deleteDiag').disabled=true;draw()}document.querySelectorAll('input,select').forEach(e=>{if(e.id==='step')e.addEventListener('change',changeGridStep);else if(!['projectPicker','roomPicker','q9'].includes(e.id)&&!e.id.startsWith('curtain')&&!e.id.startsWith('mount'))e.addEventListener('input',update)});$('ceilingType').addEventListener('change',update);$('projectName').addEventListener('input',update);$('room').addEventListener('input',()=>{if(rooms[activeRoom]){rooms[activeRoom].name=$('room').value;renderRoomPicker();update()}});$('objTool').addEventListener('change',()=>{objectStart=null;if($('objTool').value){panMode=false;diagonalMode=false;diagonalStart=null;draw2D(false);$('panButton').classList.remove('primary');$('diagButton').classList.remove('primary');$('status').textContent=$('objTool').value==='curtain'?(closed?'Коснитесь стены для установки парящей шторы':'Сначала замкните контур') : ['lightLine','track'].includes($('objTool').value)?`Выбрано: ${objectName($('objTool').value)} — коснитесь начала и конца`:`Выбрано: ${objectName($('objTool').value)} — коснитесь места установки`}});window.addEventListener('resize',resize);if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);try{let savedProjects=JSON.parse(localStorage.getItem('ceiling-projects')||'null');if(Array.isArray(savedProjects)&&savedProjects.length){projects=savedProjects;activeProject=0;loadProject(projects[0])}else{let old=JSON.parse(localStorage.getItem('ceiling-installer')||'null');projects=[old||{projectName:'Новый заказ',customer:'',phone:'',address:'',installer:'',date:new Date().toISOString().slice(0,10),discount:'0',extra:'0',items:itemValues.map(v=>({...v})),activeItems:[],rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],activeRoom:0}];activeProject=0;loadProject(projects[0]);saveProject()}}catch(e){projects=[{projectName:'Новый заказ',date:new Date().toISOString().slice(0,10),rooms:[{name:'Комната 1',step:'1',pts:[],closed:false,diagonals:[],objects:[],viewOffset:{x:0,y:0},ceilingType:'normal'}],items:kinds.map(()=>({q:'0',c:'0',k:'0'}))}];loadProject(projects[0])}resize();
+// Профиль можно задавать отдельно для каждой стены; пересчитываем длины
+// профилей поверх общей геометрии помещения.
+function reconcileWallProfiles(qs){
+  rooms.forEach(room=>{
+    const ps=room.pts||[],st=Math.max(.01,+room.step||1),base=profileItem(room.ceilingType);
+    Object.entries(room.wallProfiles||{}).forEach(([key,type])=>{
+      const i=Number(key),a=ps[i],b=ps[(i+1)%ps.length];
+      if(!a||!b||!room.closed)return;
+      const length=Math.hypot(b.x-a.x,b.y-a.y)*st,override=profileItem(type);
+      qs[base]-=length;qs[override]+=length;
+    });
+  });
+}
+const quantitiesWithWallProfiles=quantities;
+quantities=function(){const qs=quantitiesWithWallProfiles();reconcileWallProfiles(qs);return qs};
+const roomStateWithWallProfiles=roomState;
+roomState=function(){const room=roomStateWithWallProfiles();room.wallProfiles={...wallProfiles};return room};
+const applyRoomWithWallProfiles=applyRoom;
+applyRoom=function(room){wallProfiles={...(room.wallProfiles||{})};applyRoomWithWallProfiles(room);$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteWall').disabled=true;$('deleteWall').hidden=true};
+const clearAllOriginal=clearAll;
+clearAll=function(){clearAllOriginal();$('wallProfile').disabled=true;$('wallProfile').hidden=true;$('deleteWall').disabled=true;$('deleteWall').hidden=true;$('rectangleEditor')?.remove()};
 // === Авторизация и регистрация Service Worker ===
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
@@ -1435,3 +1546,4 @@ function signOut(){
 }
 if(demoAuthSaved()){document.body.classList.add('authenticated');$('loginScreen').hidden=true;resize()}
 </script></body></html>
+
