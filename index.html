@@ -87,6 +87,7 @@ body.pdf-open{background:#edf1f7}
 .curtain-tariff output{display:block;color:#182f53;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .app-tabs{display:flex;gap:6px;flex-basis:100%}
 .app-tabs button{min-height:38px;padding:7px 12px;color:#fff;background:#244d8d;border-color:#95afd3;white-space:nowrap}
+.app-tabs button[hidden]{display:none!important}
 .app-tabs button[aria-selected="true"]{color:#244d8d;background:#fff;border-color:#fff;font-weight:700}
 .order-panel[hidden],#pricePanel[hidden]{display:none}
 #pricePanel h2{margin:0 0 6px}
@@ -180,7 +181,8 @@ button,select,input{max-width:100%}
 }
 @media(min-width:1000px){main{max-width:1200px}.order-panel{grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr)}canvas{height:clamp(350px,48vh,650px)}}
 #setupPanel{background:transparent;border:0;padding:0}
-#setupPanel[hidden],#orderDetails[hidden]{display:none!important}
+#setupPanel[hidden],#orderDetails[hidden],#orderEditScreen[hidden],.order-dashboard[hidden]{display:none!important}
+.order-edit-fields{display:grid;gap:12px}.order-edit-fields label{display:grid;gap:5px;font-size:13px;font-weight:600}.order-edit-fields input{width:100%;font-size:16px}.order-edit-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 .order-dashboard{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:12px;align-items:start}
 .order-dashboard h2{font-size:20px;margin:0}.order-card{background:#fff;border:1px solid #dfe7e4;border-radius:14px;padding:16px;margin-bottom:12px}
 .order-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -188,7 +190,7 @@ button,select,input{max-width:100%}
 .order-list button[aria-current="true"]{color:#176255;font-weight:700}.order-list small,.room-list small{display:block;color:#6b7b76;font-weight:400;margin-top:3px}
 .order-info{display:grid;grid-template-columns:minmax(90px,130px) minmax(0,1fr);gap:8px;margin:0 0 15px}.order-info dt{color:#6b7b76}.order-info dd{margin:0;overflow-wrap:anywhere;font-weight:500}
 .order-card button{min-height:40px}.order-tabs{display:flex;gap:6px;flex-wrap:wrap}.order-tabs button:first-child{background:#e2f2e7;border-color:#bedaca}
-#setupPanel .ceiling-setup{margin-top:12px}#orderDetails .estimate{margin-top:12px}
+#setupPanel .ceiling-setup{margin-top:12px}#orderDetails .estimate{margin-top:12px}#orderDetails .estimate>div:first-child,#orderDetails .estimate>.order-data-fields{display:none!important}
 @media(max-width:700px){.order-dashboard{grid-template-columns:1fr}.order-info{grid-template-columns:110px minmax(0,1fr)}}
 .order-dashboard{display:block;max-width:760px;margin:auto}
 #orderListView[hidden],#orderCardView[hidden]{display:none!important}
@@ -226,7 +228,7 @@ button,select,input{max-width:100%}
   </div>
 </section>
 <div class="metrics"><div><small>Площадь</small><b id="area">0 м²</b></div><div><small>Периметр</small><b id="perimeter">0 м</b></div><div><small>Сторон</small><b id="count">0</b></div></div><div class="segments"><b>Длины линий — можно редактировать</b><div id="sides" class="sub">Нарисуйте контур и замкните его</div><h3>Диагонали</h3><div id="diagonalList" class="sub">Появятся после замыкания контура</div></div></section>
-<aside class="card estimate"><div><h2>Данные заказа</h2><div class="sub">Эти данные попадут в оба документа</div></div><div class="fields"><input id="projectName" class="wide" placeholder="Название заказа"><input id="customer" placeholder="Клиент"><input id="phone" placeholder="Телефон"><input id="address" class="wide" placeholder="Адрес монтажа"><input id="installer" placeholder="Монтажник"><input id="date" type="date"></div><div id="orderStats" class="sub"></div><h3>Позиции · количество · цена клиенту</h3><div class="itemhead"><span>Работа / материал</span><span>Кол-во</span><span>Цена, ₽</span><span></span></div><div id="items"></div><div id="curtainEstimateDetails" hidden></div><div class="additem"><select id="addItemPicker" aria-label="Выбрать позицию для добавления"></select><button type="button" onclick="addItem()">＋ Добавить</button></div><div class="fields"><input id="discount" placeholder="Скидка клиенту, ₽" type="number" min="0" value="0"><input id="extra" placeholder="Доп. расходы, ₽" type="number" min="0" value="0"></div><div class="amount"><span>Итого клиенту</span><b id="clientTotal"></b></div><div class="amount"><span>Закупка и расходы</span><b id="costTotal"></b></div><div class="profit"><span>Остаток до прочих расходов</span><b id="margin"></b></div><div class="pdfbuttons"><button class="primary" onclick="makePDF('client')">PDF для клиента</button><button onclick="makePDF('installer')">Внутренний PDF</button><button onclick="makePDF('production')">Чертёж монтажнику</button></div><p class="note">В клиентском документе будут только согласованные позиции и сумма. Внутренний документ покажет закупку и разницу. Оба PDF содержат чертёж и размеры. Проверьте цены и данные перед отправкой.</p></aside></div><section id="pricePanel" class="card" role="tabpanel" aria-labelledby="pricesTab" hidden>
+<aside class="card estimate"><div><h2>Данные заказа</h2><div class="sub">Эти данные попадут в оба документа</div></div><div class="fields order-data-fields"><input id="projectName" class="wide" placeholder="Название заказа"><input id="customer" placeholder="Клиент"><input id="phone" placeholder="Телефон"><input id="address" class="wide" placeholder="Адрес монтажа"><input id="installer" placeholder="Монтажник"><input id="date" type="date"></div><div id="orderStats" class="sub"></div><h3>Позиции · количество · цена клиенту</h3><div class="itemhead"><span>Работа / материал</span><span>Кол-во</span><span>Цена, ₽</span><span></span></div><div id="items"></div><div id="curtainEstimateDetails" hidden></div><div class="additem"><select id="addItemPicker" aria-label="Выбрать позицию для добавления"></select><button type="button" onclick="addItem()">＋ Добавить</button></div><div class="fields"><input id="discount" placeholder="Скидка клиенту, ₽" type="number" min="0" value="0"><input id="extra" placeholder="Доп. расходы, ₽" type="number" min="0" value="0"></div><div class="amount"><span>Итого клиенту</span><b id="clientTotal"></b></div><div class="amount"><span>Закупка и расходы</span><b id="costTotal"></b></div><div class="profit"><span>Остаток до прочих расходов</span><b id="margin"></b></div><div class="pdfbuttons"><button class="primary" onclick="makePDF('client')">PDF для клиента</button><button onclick="makePDF('installer')">Внутренний PDF</button><button onclick="makePDF('production')">Чертёж монтажнику</button></div><p class="note">В клиентском документе будут только согласованные позиции и сумма. Внутренний документ покажет закупку и разницу. Оба PDF содержат чертёж и размеры. Проверьте цены и данные перед отправкой.</p></aside></div><section id="pricePanel" class="card" role="tabpanel" aria-labelledby="pricesTab" hidden>
   <h2>Цены на монтаж</h2>
   <p class="sub">Цены полотна и профилей подставляются по выбранному потолку. Новые работы сразу появляются в смете.</p>
   <div id="mountingPrices"></div>
@@ -577,6 +579,7 @@ function addItem(){let i=+$('addItemPicker').value;if(!$('addItemPicker').value|
 const builtInMountingItems=[...ceilingPriceItems,4,5,6,7,8,curtainItem,10];
 
 function openWorkPanel(panel){
+  if(panel==='order')$('orderTab').hidden=false;
   const prices=panel==='prices';
   const setup=panel==='setup';
   $('orderPanel').hidden=prices||setup;
@@ -597,12 +600,18 @@ function openWorkPanel(panel){
 const setupPanel=document.createElement('section');setupPanel.id='setupPanel';setupPanel.className='card';setupPanel.setAttribute('role','tabpanel');setupPanel.hidden=true;setupPanel.innerHTML='';
 const setupBlock=document.querySelector('.ceiling-setup');if(setupBlock){setupPanel.append(setupBlock);document.querySelector('main').insertBefore(setupPanel,document.querySelector('#orderPanel'));}
 const estimatePage=document.querySelector('.estimate');if(estimatePage)setupPanel.append(estimatePage);
-const dashboard=document.createElement('div');dashboard.className='order-dashboard';dashboard.innerHTML=`<section id="orderListView"><div class="order-card-head"><small id="orderCount" class="sub"></small></div><div id="orderList" class="order-list"></div><button id="newOrderFloating" type="button" aria-label="Создать заказ" title="Создать заказ" onclick="createOrderFromList()">＋</button></section><div id="orderCardView" hidden><button class="order-back" type="button" onclick="showOrderList()">‹ Все заказы</button><section class="order-card"><div class="order-card-head"><h2 id="orderCardTitle">Заказ</h2><button type="button" onclick="showOrderDetails()">Редактировать</button></div><dl class="order-info" id="orderCardInfo"></dl><label class="order-status" for="orderStatus">Статус заказа<select id="orderStatus" onchange="changeOrderStatus(this.value)"><option value="new">Новая заявка</option><option value="measure">Замер</option><option value="thinking">Думает</option><option value="installation">Монтаж</option><option value="installed">Установлен</option></select></label><div class="order-tabs"><button type="button" onclick="document.getElementById('roomCard').scrollIntoView({behavior:'smooth'})">Комнаты</button><button type="button" onclick="openWorkPanel('order')">Чертёж</button><button type="button" onclick="showOrderDetails(true)">Смета</button></div></section><section id="roomCard" class="order-card"><div class="order-card-head"><h2>Чертежи комнат</h2><button type="button" onclick="addRoom();renderOrderDashboard()">＋ Комната</button></div><div id="roomList" class="room-list"></div></section></div>`;
+const dashboard=document.createElement('div');dashboard.className='order-dashboard';dashboard.innerHTML=`<section id="orderListView"><div class="order-card-head"><small id="orderCount" class="sub"></small></div><div id="orderList" class="order-list"></div><button id="newOrderFloating" type="button" aria-label="Создать заказ" title="Создать заказ" onclick="createOrderFromList()">＋</button></section><div id="orderCardView" hidden><button class="order-back" type="button" onclick="showOrderList()">‹ Все заказы</button><section class="order-card"><div class="order-card-head"><h2 id="orderCardTitle">Заказ</h2><button type="button" onclick="openOrderEdit()">Редактировать</button></div><dl class="order-info" id="orderCardInfo"></dl><label class="order-status" for="orderStatus">Статус заказа<select id="orderStatus" onchange="changeOrderStatus(this.value)"><option value="new">Новая заявка</option><option value="measure">Замер</option><option value="thinking">Думает</option><option value="installation">Монтаж</option><option value="installed">Установлен</option></select></label><div class="order-tabs"><button type="button" onclick="document.getElementById('roomCard').scrollIntoView({behavior:'smooth'})">Комнаты</button><button type="button" onclick="openWorkPanel('order')">Чертёж</button><button type="button" onclick="showOrderDetails(true)">Смета</button></div></section><section id="roomCard" class="order-card"><div class="order-card-head"><h2>Чертежи комнат</h2><button type="button" onclick="addRoom();renderOrderDashboard()">＋ Комната</button></div><div id="roomList" class="room-list"></div></section></div>`;
 setupPanel.prepend(dashboard);
-const orderDetails=document.createElement('div');orderDetails.id='orderDetails';orderDetails.hidden=true;setupPanel.append(orderDetails);if(setupBlock)orderDetails.append(setupBlock);if(estimatePage)orderDetails.append(estimatePage);
-function showOrderList(){orderDetails.hidden=true;$('orderCardView').hidden=true;$('orderListView').hidden=false;renderOrderDashboard();window.scrollTo(0,0)}
-function openOrderCard(index){switchProject(index);orderDetails.hidden=true;$('orderListView').hidden=true;$('orderCardView').hidden=false;renderOrderDashboard();window.scrollTo(0,0)}
-function createOrderFromList(){newProject();openOrderCard(activeProject);showOrderDetails()}
+const orderDetails=document.createElement('div');orderDetails.id='orderDetails';orderDetails.hidden=true;orderDetails.innerHTML='<button class="order-back" type="button" onclick="closeOrderEstimate()">‹ К заказу</button><h2>Смета</h2>';setupPanel.append(orderDetails);if(setupBlock)orderDetails.append(setupBlock);if(estimatePage)orderDetails.append(estimatePage);
+const orderEditScreen=document.createElement('section');orderEditScreen.id='orderEditScreen';orderEditScreen.className='order-card';orderEditScreen.hidden=true;orderEditScreen.innerHTML=`<h2>Редактирование заказа</h2><form id="orderEditForm" onsubmit="saveOrderEdit(event)"><div class="order-edit-fields"><label>Название заказа<input name="projectName" required></label><label>Клиент<input name="customer"></label><label>Телефон<input name="phone" type="tel"></label><label>Адрес монтажа<input name="address"></label><label>Монтажник<input name="installer"></label><label>Дата заказа<input name="date" type="date"></label></div><div class="order-edit-actions"><button class="primary" type="submit">Сохранить</button><button type="button" onclick="closeOrderEdit()">Отмена</button></div></form>`;setupPanel.append(orderEditScreen);
+const orderEditKeys=['projectName','customer','phone','address','installer','date'];
+function openOrderEdit(){orderDetails.hidden=true;dashboard.hidden=true;orderEditScreen.hidden=false;const form=$('orderEditForm');orderEditKeys.forEach(key=>{form.elements[key].value=$(key).value});window.scrollTo(0,0);form.elements.projectName.focus()}
+function closeOrderEdit(){orderEditScreen.hidden=true;dashboard.hidden=false;renderOrderDashboard();window.scrollTo(0,0)}
+function saveOrderEdit(event){event.preventDefault();const form=event.currentTarget;orderEditKeys.forEach(key=>{$(key).value=form.elements[key].value});update();closeOrderEdit()}
+
+function showOrderList(){$('orderTab').hidden=true;orderEditScreen.hidden=true;dashboard.hidden=false;orderDetails.hidden=true;$('orderCardView').hidden=true;$('orderListView').hidden=false;renderOrderDashboard();window.scrollTo(0,0)}
+function openOrderCard(index){$('orderTab').hidden=false;switchProject(index);dashboard.hidden=false;orderEditScreen.hidden=true;orderDetails.hidden=true;$('orderListView').hidden=true;$('orderCardView').hidden=false;renderOrderDashboard();window.scrollTo(0,0)}
+function createOrderFromList(){newProject();openOrderCard(activeProject);openOrderEdit()}
 function deleteOrderFromList(index){
   if(!Number.isInteger(index)||!projects[index])return;
   if(projects.length<=1){alert('Оставьте хотя бы один заказ.');return}
@@ -619,7 +628,8 @@ function deleteOrderFromList(index){
   showOrderList();
 }
 
-function showOrderDetails(estimate=false){orderDetails.hidden=false;(estimate?estimatePage:setupBlock)?.scrollIntoView({behavior:'smooth',block:'start'})}
+function showOrderDetails(estimate=false){orderEditScreen.hidden=true;dashboard.hidden=true;orderDetails.hidden=false;window.scrollTo(0,0)}
+function closeOrderEstimate(){orderDetails.hidden=true;dashboard.hidden=false;$('orderListView').hidden=true;$('orderCardView').hidden=false;renderOrderDashboard();window.scrollTo(0,0)}
 function openRoomDrawing(index){switchRoom(index);openWorkPanel('order')}
 const orderStatusNames={new:'Новая заявка',measure:'Замер',thinking:'Думает',installation:'Монтаж',installed:'Установлен'};
 function changeOrderStatus(value){if(!Object.prototype.hasOwnProperty.call(orderStatusNames,value)||!projects[activeProject])return;projects[activeProject].status=value;saveProject()}
@@ -630,15 +640,15 @@ function renderOrderDashboard(){
   $('orderList').innerHTML=projects.map((p,i)=>`<div class="order-list-row"><button class="order-open" type="button" aria-current="${i===activeProject}" onclick="openOrderCard(${i})"><span>${htmlText(p.projectName||`Заказ ${i+1}`)}<small>${htmlText([p.customer,p.address,`Комнат: ${(p.rooms||[]).length}`].filter(Boolean).join(' · '))}</small><span class="order-status-badge">${htmlText(orderStatusNames[p.status]||orderStatusNames.new)}</span></span><span aria-hidden="true">›</span></button><button class="order-delete" type="button" aria-label="Удалить ${htmlText(p.projectName||`Заказ ${i+1}`)}" title="Удалить заказ" onclick="deleteOrderFromList(${i})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6"/></svg></button></div>`).join('');
   $('orderCardTitle').textContent=project.projectName||`Заказ ${activeProject+1}`;
   $('orderStatus').value=Object.prototype.hasOwnProperty.call(orderStatusNames,project.status)?project.status:'new';
-  $('orderCardInfo').innerHTML=[['Клиент','customer'],['Телефон','phone'],['Адрес объекта','address'],['Дата заказа','date'],['Монтажник','installer']].map(([label,key])=>`<dt>${label}</dt><dd>${htmlText(project[key]||'—')}</dd>`).join('');
+  $('orderCardInfo').innerHTML=[['Клиент','customer'],['Телефон','phone'],['Адрес объекта','address'],['Дата заказа','date'],['Монтажник','installer']].map(([label,key])=>{const value=project[key]||'—';const display=key==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split('-').reverse().join('-'):value;return `<dt>${label}</dt><dd>${htmlText(display)}</dd>`}).join('');
   $('roomList').innerHTML=(project.rooms||[]).map((room,i)=>`<button type="button" onclick="openRoomDrawing(${i})"><span>${htmlText(room.name||`Комната ${i+1}`)}<small>${room.closed?fmt(roomGeom(room).a)+' м²':'Чертёж не завершён'}</small></span><span>Открыть чертёж ›</span></button>`).join('');
 }
-const setupTab=document.createElement('button');setupTab.id='setupTab';setupTab.type='button';setupTab.role='tab';setupTab.setAttribute('aria-selected','false');setupTab.setAttribute('aria-controls','setupPanel');setupTab.tabIndex=-1;setupTab.textContent='Заказ';setupTab.onclick=()=>{openWorkPanel('setup');showOrderList()};document.querySelector('.app-tabs').insertBefore(setupTab,document.querySelector('#orderTab'));$('orderTab').textContent='Построение потолка';
+const setupTab=document.createElement('button');setupTab.id='setupTab';setupTab.type='button';setupTab.role='tab';setupTab.setAttribute('aria-selected','false');setupTab.setAttribute('aria-controls','setupPanel');setupTab.tabIndex=-1;setupTab.textContent='Заказ';setupTab.onclick=()=>{openWorkPanel('setup');if(!$('orderCardView').hidden)openOrderCard(activeProject);else showOrderList()};document.querySelector('.app-tabs').insertBefore(setupTab,document.querySelector('#orderTab'));$('orderTab').textContent='Построение потолка';$('orderTab').hidden=true;
 
 function moveWorkTab(event){
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
   event.preventDefault();
-  const tabs=['setupTab','orderTab','pricesTab'],current=tabs.indexOf(event.target.id),next=event.key==='Home'?0:event.key==='End'?tabs.length-1:Math.max(0,Math.min(tabs.length-1,current+(event.key==='ArrowRight'?1:-1)));
+  const tabs=['setupTab','orderTab','pricesTab'].filter(id=>!$(id).hidden),current=tabs.indexOf(event.target.id),next=event.key==='Home'?0:event.key==='End'?tabs.length-1:Math.max(0,Math.min(tabs.length-1,current+(event.key==='ArrowRight'?1:-1)));
   const panel=tabs[next]==='setupTab'?'setup':tabs[next]==='pricesTab'?'prices':'order';openWorkPanel(panel);$(tabs[next]).focus();
 }
 function mountingPriceItems(){
