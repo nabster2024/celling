@@ -185,9 +185,11 @@ button,select,input{max-width:100%}
   .room{grid-template-columns:minmax(0,1fr) repeat(3,42px)}
   .room-name-editor{grid-template-columns:minmax(0,1fr) auto auto}
   canvas{height:clamp(240px,45vh,500px)}
-  .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-  .actions>button{width:100%;min-width:0;padding:7px 5px;font-size:12px;overflow-wrap:anywhere}
-  .actions>select,.actions #rectangleEditor{grid-column:1/-1}
+  .actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+  .actions>button{min-width:0;padding:7px 8px;font-size:12px;overflow-wrap:anywhere;flex:0 1 auto}
+  .actions>button.tool-icon{flex:0 0 42px;width:42px;height:42px;min-width:42px;min-height:42px;padding:8px}
+  .actions>select{flex:1 1 100%;width:100%;min-width:0;grid-column:auto}
+  .actions #rectangleEditor{flex:1 1 100%;grid-column:auto}
   .metrics{flex-wrap:wrap}.metrics div{min-width:85px}
 }
 @media(max-width:380px){
