@@ -1,11 +1,11 @@
-const C = 'potolok-v33';
+const C = 'potolok-v37';
 
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(
     caches.open(C).then(c =>
       c.addAll(
-        ['./', './index.html', './manifest.json'].map(u => new Request(u, { cache: 'reload' }))
+        ['./', './index.html', './manifest.json', './icons/potolok.svg'].map(u => new Request(u, { cache: 'reload' }))
       )
     )
   );
@@ -14,7 +14,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== C).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('potolok-v') && k !== C).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
