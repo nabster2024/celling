@@ -1,0 +1,9 @@
+.git/
+.codex/
+.github/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+AGENTS.md
+README.md

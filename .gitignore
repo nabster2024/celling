@@ -1,6 +1,9 @@
 .env
+.dev.vars
 .venv/
 __pycache__/
 *.pyc
 data/
 .codex/agents/
+
+.wrangler/
